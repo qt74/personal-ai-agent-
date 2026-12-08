@@ -2,18 +2,23 @@
   "name": "personal-ai-os",
   "private": true,
   "version": "0.1.0",
-  "description": "Personal AI OS — a virtual AI company with a live interactive office, specialized agent employees, and a token-efficient execution router.",
+  "description": "Personal AI OS \u2014 a virtual AI company with a live interactive office, specialized agent employees, and a token-efficient execution router.",
   "type": "module",
-  "workspaces": ["packages/*"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "npm run build -w @ai-os/shared && npm run build -w @ai-os/server && npm run build -w @ai-os/web",
     "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev -w @ai-os/server\" \"npm run dev -w @ai-os/web\"",
     "dev:server": "npm run dev -w @ai-os/server",
     "dev:web": "npm run dev -w @ai-os/web",
     "start": "npm run start -w @ai-os/server",
-    "typecheck": "tsc -b packages/shared packages/server packages/web",
-    "test": "npm run test -w @ai-os/server"
+    "typecheck": "tsc -b packages/shared packages/server packages/web && npm run typecheck:test -w @ai-os/server",
+    "test": "npm run test -w @ai-os/server",
+    "ci": "npm run typecheck && npm test && npm audit --omit=dev --audit-level=moderate"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

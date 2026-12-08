@@ -67,10 +67,10 @@ the code.
 
 ### Open, ranked by what they would cost you
 
-1. **No automated tests at all.** Zero test files in the repository. Every
-   check so far has been manual or a one-off script. This is the single largest
-   risk to everything in the brief: a 3D rewrite on an untested 10k-line base
-   will break things silently. Fix before Phase 3, not after.
+1. ~~**No automated tests at all.**~~ **Fixed in Phase 2.** 76 tests now cover
+   the rule engine, the router and its prompt-cache stability, the quality
+   review, the cost ledger, the roster, and the HTTP API end to end against a
+   real server process. `npm run ci` runs typecheck, tests and the audit.
 2. **One long-lived bearer token, no revocation.** The token is minted once to
    `data/access-token` (mode 0600) and stored in browser `localStorage`. There
    is no session list, no expiry, no revoke. Anyone who reads that string has
@@ -194,8 +194,8 @@ as complete until it has been exercised against a running server.
 | Phase | Work | Status |
 | --- | --- | --- |
 | 1 | Audit, dependency remediation, backup/rollback | **Done** (this document) |
-| 2 | Test harness: unit tests for router, rules, QA, cost; API smoke suite; CI running `audit` + tests | Next |
-| 3 | Security program: token sessions with revocation, rate limiting, passkeys/MFA, security dashboard | |
+| 2 | Test harness: unit tests for router, rules, QA, cost, roster; API smoke suite; CI running typecheck, tests and `audit` | **Done** — 76 tests |
+| 3 | Security program: token sessions with revocation, rate limiting, passkeys/MFA, security dashboard | Next |
 | 4 | Data model for space: layouts table, 3D coordinates, room/furniture geometry as data | |
 | 5 | 3D office step one: R3F scene, three cameras, lighting, portrait-billboard employees | |
 | 6 | Office editor: drag furniture, rooms, lighting, undo/redo, autosave, multiple layouts | |
@@ -222,4 +222,4 @@ Phases 8 and 9 contain the two items I want to flag now rather than at the end:
 - [x] Path traversal attempts return the SPA, not file contents
 - [x] Static assets, including the new portraits, serve correctly
 - [x] Backup and rollback procedure written and reproducible
-- [ ] Automated tests — none exist; this is Phase 2's entire point
+- [x] Automated tests — delivered in Phase 2 (`npm run ci`)

@@ -3,6 +3,7 @@ import { DEPARTMENTS, DEPARTMENT_BY_ID, EMPLOYEES } from '@ai-os/shared';
 import { getDb, nowIso, parseJson } from '../db/index.js';
 import { id as newId } from './ids.js';
 import { audit } from './audit.js';
+import { ensureEmployeeRows } from './provisioning.js';
 
 /**
  * The live roster: the built-in staff defined in code, plus any specialist the
@@ -210,6 +211,10 @@ export function createEmployee(input: NewEmployeeInput, maxPerTaskUsd: number): 
     }
   }
   invalidateRoster();
+
+  // Give the new employee its workstation and settings immediately, so it can
+  // be routed work without waiting for the next startup seed.
+  ensureEmployeeRows([employeeById(employee.id)!]);
 
   audit('ceo', 'employee.created', employee.id);
   return employeeById(employee.id)!;

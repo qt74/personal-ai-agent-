@@ -97,7 +97,7 @@ const createTaskSchema = z.object({
   brief: z.string().max(8000).optional(),
   employeeId: z.string().max(80).optional(),
   priority: priority.optional(),
-  input: z.record(z.unknown()).optional(),
+  input: z.record(z.string(), z.unknown()).optional(),
   requiresDesktop: z.boolean().optional(),
   runAfter: z.string().datetime().optional(),
 });

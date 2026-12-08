@@ -447,7 +447,13 @@ const SEEDS: EmployeeSeed[] = [
     avatar: { skin: '#f0c098', hair: '#24181c', outfit: '#174a3d', accent: '#35b98a' },
     defaultTier: 'nano',
     connectors: ['storage'],
-    skills: ['cost', 'token', 'tokens', 'optimis', 'optimiz', 'cheaper', 'model choice', 'eco', 'تكلفة', 'رموز', 'توفير'],
+    skills: [
+      'cost', 'token', 'tokens', 'optimis', 'optimiz', 'cheaper', 'eco',
+      // Multi-word phrases outrank a bare 'spend', so a question about model
+      // spend reaches the Cost Manager rather than the Finance Organizer.
+      'model choice', 'model spend', 'model cost', 'spend on models', 'api cost',
+      'تكلفة', 'رموز', 'توفير', 'تكلفة النماذج',
+    ],
     mandate: {
       en: 'Watches token use, model choice and credit spend, and recommends the cheapest route that keeps quality.',
       ar: 'تراقب استهلاك الرموز واختيار النموذج وصرف الأرصدة، وتوصي بالأرخص مع الحفاظ على الجودة.',

@@ -10,6 +10,7 @@ import { getDb, nowIso, parseJson } from '../db/index.js';
 import { audit } from './audit.js';
 import { publish, recordActivity } from './bus.js';
 import { employeeById, roster } from './roster.js';
+import { ensureEmployeeRows } from './provisioning.js';
 
 function rowToRuntime(r: Record<string, any>): EmployeeRuntime {
   return {
@@ -44,32 +45,7 @@ function rowToSettings(r: Record<string, any>): EmployeeSettings {
 
 /** Create runtime and settings rows for anyone in the roster who lacks them. */
 export function seedEmployees(): void {
-  const db = getDb();
-  const insertRuntime = db.prepare(
-    `INSERT INTO employee_runtime(employee_id, state, status_en, status_ar, pos_x, pos_y)
-     VALUES(?, 'idle', ?, ?, ?, ?)
-     ON CONFLICT(employee_id) DO NOTHING`,
-  );
-  const insertSettings = db.prepare(
-    `INSERT INTO employee_settings(employee_id, enabled, paused, permission_level,
-       max_tokens_task, daily_cost_cap_usd, granted_json, updated_at)
-     VALUES(?, 1, 0, ?, ?, ?, ?, ?)
-     ON CONFLICT(employee_id) DO NOTHING`,
-  );
-  db.transaction(() => {
-    for (const e of roster()) {
-      insertRuntime.run(e.id, STATE_LABELS.idle.en, STATE_LABELS.idle.ar, e.desk.x, e.desk.y);
-      insertSettings.run(
-        e.id,
-        e.permissionLevel,
-        e.maxTokensPerTask,
-        e.dailyCostCapUsd,
-        // Granted connectors default to the employee's own allow-list.
-        JSON.stringify(e.connectors),
-        nowIso(),
-      );
-    }
-  })();
+  ensureEmployeeRows(roster());
 }
 
 export function listRuntime(): EmployeeRuntime[] {

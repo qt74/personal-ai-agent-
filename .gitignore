@@ -10,3 +10,6 @@ data/
 *.db-shm
 .DS_Store
 coverage/
+
+# test scratch database
+packages/server/.test-data/

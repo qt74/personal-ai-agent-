@@ -149,3 +149,32 @@ The cloud is authoritative. The desktop sends an outbound heartbeat; it is never
 exposed to the internet. A task flagged `requiresDesktop` stays queued and is
 shown as queued until the heartbeat returns, rather than failing or pretending
 to run.
+
+## Tests
+
+`npm run ci` is the whole gate: typecheck (source and tests), the suite, and
+`npm audit` over runtime dependencies. GitHub Actions runs the same command on
+every push, so what passes locally is what passes in CI.
+
+The suite lives in `packages/server/test` and runs on Node's built-in test
+runner with type stripping — no test framework, no extra dependency.
+
+| File | What it protects |
+| --- | --- |
+| `rules.test.ts` | Clock arithmetic, mail triage, the day planner's clash detection and its refusal to pack a day end to end |
+| `router.test.ts` | Complexity scoring, the ECO ceiling, and that the system prompt stays byte-identical so the prompt cache keeps hitting |
+| `qa.test.ts` | What the quality review catches, and — just as important — what it must not flag |
+| `cost.test.ts` | That the ledger records measured spend only, and that avoided cost stays an estimate with its basis attached |
+| `roster.test.ts` | The roster, keyword routing, desk clamping, and hiring and retiring |
+| `api.test.ts` | The built server over HTTP: auth, no secrets in the snapshot, a task completing on the rule path at zero cost, and traversal attempts returning nothing from disk |
+
+Tests import from `dist/`, not `src/`, so they exercise the artifact that
+actually ships. `npm test` builds first for that reason.
+
+Two rules for anything added here. A test asserts behaviour the system
+promises — a zero-token path staying free, a refusal explaining itself in both
+languages — not an implementation detail that will move. And when a test fails
+because the code is wrong, the code gets fixed: two defects found while writing
+this suite (model-spend questions routed to the wrong employee, and a newly
+hired employee having no settings row so it could never be given work) were
+fixed in the code, not asserted around.

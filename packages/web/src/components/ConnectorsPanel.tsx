@@ -117,7 +117,7 @@ export function ConnectorsPanel(): JSX.Element {
                 </button>
               </>
             ) : (
-              <button onClick={() => setSecretFor(c.id)}>{s(UI.connectorNeedsAuth)}</button>
+              <button onClick={() => setSecretFor(c.id)}>{s(UI.addCredential)}</button>
             )}
           </div>
         </div>

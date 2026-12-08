@@ -43,7 +43,7 @@ export function MissionControl(): JSX.Element {
           <button onClick={() => void api.lowResource(!(health?.lowResourceMode ?? false))}>
             {s(UI.lowResource)}: {health?.lowResourceMode ? 'on' : 'off'}
           </button>
-          <button onClick={() => void api.tickNow()}>{s(UI.scanNow)}</button>
+          <button onClick={() => void api.tickNow()}>{s(UI.runSchedulerNow)}</button>
         </div>
       </div>
 

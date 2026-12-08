@@ -124,6 +124,7 @@ export const UI = {
   connectorDisabled: bi('Disabled', 'معطّل'),
   connectorError: bi('Error', 'خطأ'),
   setupNote: bi('To go live', 'للتشغيل الفعلي'),
+  addCredential: bi('Add credential', 'أضف بيانات الدخول'),
   capabilities: bi('Capabilities', 'القدرات'),
   tokenFree: bi('token-free', 'بلا رموز'),
   costsCredits: bi('spends credits', 'يستهلك رصيداً'),
@@ -148,6 +149,7 @@ export const UI = {
   desktopOffline: bi('Desktop offline — cloud work continues', 'سطح المكتب غير متصل — العمل السحابي مستمر'),
   queued: bi('Queued for desktop', 'بانتظار سطح المكتب'),
   uptime: bi('Uptime', 'مدة التشغيل'),
+  runSchedulerNow: bi('Run scheduler now', 'شغّل المجدول الآن'),
 
   simulatedBanner: bi(
     'No model key configured. Rules and connectors run for real; anything needing a model is clearly marked simulated.',

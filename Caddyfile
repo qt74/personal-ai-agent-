@@ -1,0 +1,20 @@
+# Public HTTPS front door. Used only by the "public" compose profile; the
+# Tailscale path in docs/PHONE.md needs none of this.
+{
+	email {$AI_OS_TLS_EMAIL}
+}
+
+{$AI_OS_DOMAIN} {
+	encode zstd gzip
+
+	# The office is the only upstream. 8787 is never published by the host.
+	reverse_proxy ai-os:8787
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+}

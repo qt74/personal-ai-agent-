@@ -1,5 +1,10 @@
-# 24/7 deployment. Put this behind a TLS terminator (Caddy, nginx, Cloudflare
-# Tunnel) — never expose the desktop host itself to the internet.
+# 24/7 deployment. The office binds to loopback and is never published
+# directly; something terminates TLS in front of it.
+#
+#   private, recommended:  docker compose up -d  +  tailscale serve 8787
+#   public domain:         docker compose --profile public up -d
+#
+# See docs/PHONE.md.
 
 services:
   ai-os:
@@ -32,5 +37,27 @@ services:
       retries: 3
       start_period: 20s
 
+  # Public HTTPS, only with: docker compose --profile public up -d
+  # Automatic Let's Encrypt certificates for $AI_OS_DOMAIN.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["public"]
+    restart: unless-stopped
+    depends_on:
+      - ai-os
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      AI_OS_DOMAIN: ${AI_OS_DOMAIN:-}
+      AI_OS_TLS_EMAIL: ${AI_OS_TLS_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
 volumes:
   ai-os-data:
+  caddy-data:
+  caddy-config:

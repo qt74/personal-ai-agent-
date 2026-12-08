@@ -370,10 +370,27 @@ tr:last-child td { border-bottom: none; }
   .main > .side { width: auto; flex: none; overflow: visible;
                   border-inline-start: none; border-top: 1px solid var(--line); }
   .main > .content { flex: none; overflow: visible; padding: 12px; }
-  .topbar { gap: 8px; padding: 8px 12px; }
+
+  /* One scrollable row instead of four stacked ones: on a 390px screen a
+     wrapping header ate a third of the office. */
+  .topbar {
+    gap: 8px;
+    padding: 8px 12px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar > * { flex: 0 0 auto; }
   .topbar .sub { display: none; }
-  .topbar .chip { font-size: 11px; }
+  .topbar .chip { font-size: 11px; padding: 3px 8px; }
   .brand h1 { font-size: 15px; }
+
+  /* The whole floor scaled to a phone's width leaves each employee about ten
+     pixels across. Keep the office readable and pan it instead: drag a
+     character to move them, drag the floor itself to scroll. */
+  .office-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .office { min-width: 760px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

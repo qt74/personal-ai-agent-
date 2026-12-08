@@ -15,7 +15,14 @@ export function ActivityFeed(): JSX.Element {
   const items = [...(snapshot?.activity ?? [])].reverse();
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' });
+    // Pull the newest entry into view only when the feed column is its own
+    // scroll box. On a phone it is part of the page instead, and scrolling it
+    // into view drags the office off the screen every time an event arrives.
+    const end = endRef.current;
+    const column = end?.closest('.side');
+    if (!(column instanceof HTMLElement)) return;
+    if (column.scrollHeight <= column.clientHeight) return;
+    end?.scrollIntoView({ block: 'nearest' });
   }, [snapshot?.activity.length]);
 
   return (

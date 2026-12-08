@@ -79,6 +79,16 @@ describe('authentication', () => {
     assert.equal(r.status, 401);
   });
 
+  test('repeated wrong tokens lock the address out', async () => {
+    let status = 0;
+    for (let i = 0; i < 12; i += 1) {
+      const r = await fetch(base + '/api/snapshot', { headers: { Authorization: 'Bearer wrong-x' } });
+      status = r.status;
+      if (status === 429) break;
+    }
+    assert.equal(status, 429, 'token guessing must be throttled, not answered forever');
+  });
+
   test('the right token is accepted', async () => {
     const r = await call('/api/snapshot');
     assert.equal(r.status, 200);

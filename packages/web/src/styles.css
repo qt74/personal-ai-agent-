@@ -152,6 +152,8 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .grid.cols3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 
 .row { display: flex; align-items: center; gap: 10px; }
+/* Controls sit inline in a row; the global 100% width is for stacked forms. */
+.row select, .row input[type="number"], .row input[type="checkbox"] { width: auto; }
 .row.wrap { flex-wrap: wrap; }
 .spacer { flex: 1; }
 .muted { color: var(--text-dim); }

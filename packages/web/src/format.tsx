@@ -68,24 +68,39 @@ export function renderMarkdown(src: string): JSX.Element[] {
   const out: JSX.Element[] = [];
   const lines = src.split('\n');
   let list: string[] = [];
+  let quote: string[] = [];
   let key = 0;
 
   const flush = () => {
-    if (list.length === 0) return;
-    out.push(
-      <ul key={`l${key++}`}>
-        {list.map((item, i) => (
-          <li key={i} dangerouslySetInnerHTML={{ __html: inline(item) }} />
-        ))}
-      </ul>,
-    );
-    list = [];
+    if (list.length > 0) {
+      out.push(
+        <ul key={`l${key++}`}>
+          {list.map((item, i) => (
+            <li key={i} dangerouslySetInnerHTML={{ __html: inline(item) }} />
+          ))}
+        </ul>,
+      );
+      list = [];
+    }
+    // A quote wrapped across source lines is one quote, not several.
+    if (quote.length > 0) {
+      out.push(
+        <blockquote key={`q${key++}`} dangerouslySetInnerHTML={{ __html: inline(quote.join(' ')) }} />,
+      );
+      quote = [];
+    }
   };
 
   for (const raw of lines) {
     const line = raw.trimEnd();
     if (/^\s*[-*]\s+/.test(line)) {
+      if (quote.length > 0) flush();
       list.push(line.replace(/^\s*[-*]\s+/, ''));
+      continue;
+    }
+    if (line.startsWith('>')) {
+      if (list.length > 0) flush();
+      quote.push(line.replace(/^>\s?/, ''));
       continue;
     }
     flush();
@@ -93,12 +108,6 @@ export function renderMarkdown(src: string): JSX.Element[] {
     const h = /^(#{1,6})\s+(.*)$/.exec(line);
     if (h) {
       out.push(<h3 key={`h${key++}`} dangerouslySetInnerHTML={{ __html: inline(h[2] ?? '') }} />);
-      continue;
-    }
-    if (line.startsWith('> ')) {
-      out.push(
-        <blockquote key={`q${key++}`} dangerouslySetInnerHTML={{ __html: inline(line.slice(2)) }} />,
-      );
       continue;
     }
     out.push(<p key={`p${key++}`} dangerouslySetInnerHTML={{ __html: inline(line) }} />);

@@ -20,18 +20,32 @@ This is the right choice today, because the security program in
 built yet**. One bearer token is enough protection for a private network. It is
 not enough for the open internet.
 
-**On the server (a VPS, or any always-on machine):**
+**On the server (a VPS, or any always-on Linux machine):**
 
 ```bash
 git clone <this repo> && cd personal-ai-agent-
+bash scripts/bootstrap.sh
+```
+
+That script checks Docker, creates `.env` if it is missing, builds and starts
+the office, waits for it to answer, installs and joins Tailscale, publishes it
+to your tailnet over HTTPS, and prints the URL and your access token. It is
+safe to run again — every step checks before it acts and nothing it does
+deletes data.
+
+If you would rather do it by hand, it is these five commands:
+
+```bash
 cp .env.example .env            # set ANTHROPIC_API_KEY if you want model work
 docker compose up -d --build
 
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up
-sudo tailscale serve --bg 8787  # HTTPS in front of the office
-sudo tailscale serve status     # prints your https://<machine>.<tailnet>.ts.net URL
+sudo tailscale serve --bg 8787  # HTTPS in front of the office, tailnet only
 ```
+
+**Your phone must be signed in to the same Tailscale account as this machine.**
+A tailnet with only the phone in it has nothing to connect to.
 
 **On the phone:** install Tailscale from the App Store, sign in to the same
 account, open that URL in Safari, then **Share → Add to Home Screen**. It

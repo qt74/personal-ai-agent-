@@ -1,0 +1,36 @@
+# 24/7 deployment. Put this behind a TLS terminator (Caddy, nginx, Cloudflare
+# Tunnel) — never expose the desktop host itself to the internet.
+
+services:
+  ai-os:
+    build: .
+    image: personal-ai-os:latest
+    restart: unless-stopped
+    ports:
+      # Bind to loopback and let the reverse proxy hold the public port.
+      - "127.0.0.1:8787:8787"
+    environment:
+      AI_OS_DATA_DIR: /data
+      AI_OS_HOST: 0.0.0.0
+      AI_OS_PORT: "8787"
+      AI_OS_TIMEZONE: Asia/Qatar
+      AI_OS_USD_TO_QAR: "3.64"
+      AI_OS_MODE: eco
+      # Leave ANTHROPIC_API_KEY unset to run rules and connectors for real
+      # while anything needing a model is clearly marked simulated.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_OS_DAILY_BUDGET_USD: ${AI_OS_DAILY_BUDGET_USD:-2.00}
+      AI_OS_MONTHLY_BUDGET_USD: ${AI_OS_MONTHLY_BUDGET_USD:-40.00}
+      AI_OS_MAX_COST_PER_TASK_USD: ${AI_OS_MAX_COST_PER_TASK_USD:-0.35}
+      AI_OS_CORS_ORIGIN: ${AI_OS_CORS_ORIGIN:-*}
+    volumes:
+      - ai-os-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  ai-os-data:

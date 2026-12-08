@@ -71,10 +71,16 @@ the code.
    the rule engine, the router and its prompt-cache stability, the quality
    review, the cost ledger, the roster, and the HTTP API end to end against a
    real server process. `npm run ci` runs typecheck, tests and the audit.
-2. **One long-lived bearer token, no revocation.** The token is minted once to
-   `data/access-token` (mode 0600) and stored in browser `localStorage`. There
-   is no session list, no expiry, no revoke. Anyone who reads that string has
-   full CEO access until the file is regenerated.
+2. ~~**One long-lived bearer token, no revocation.**~~ **Largely fixed.** The
+   token in `data/access-token` is now a bootstrap key: a device pastes it
+   once and immediately exchanges it for its own session token, which is what
+   the browser stores. Sessions are listed in Mission Control, expire after 90
+   days, and can be revoked one at a time or all-but-this-one. Only the SHA-256
+   of each token is stored, so a copy of the database is not a set of working
+   credentials. A device holding a session cannot mint another, so a stolen
+   session token cannot be used to manufacture more.
+   What remains: the master token itself still never expires, and rotating it
+   has no procedure yet.
 3. ~~**No rate limiting.**~~ **Fixed.** Repeated wrong tokens lock an address
    out for fifteen minutes, and authenticated traffic has a per-minute ceiling.
    The token is checked *before* the lockout, deliberately: behind a reverse
@@ -199,7 +205,7 @@ as complete until it has been exercised against a running server.
 | --- | --- | --- |
 | 1 | Audit, dependency remediation, backup/rollback | **Done** (this document) |
 | 2 | Test harness: unit tests for router, rules, QA, cost, roster; API smoke suite; CI running typecheck, tests and `audit` | **Done** — 76 tests |
-| 3 | Security program: rate limiting **(done)**; token sessions with revocation, passkeys/MFA, security dashboard | In progress |
+| 3 | Security program: rate limiting **(done)**, device sessions with revocation **(done)**; passkeys/MFA, master-token rotation, security dashboard | In progress |
 | 4 | Data model for space: layouts table, 3D coordinates, room/furniture geometry as data | |
 | 5 | 3D office step one: R3F scene, three cameras, lighting, portrait-billboard employees | |
 | 6 | Office editor: drag furniture, rooms, lighting, undo/redo, autosave, multiple layouts | |

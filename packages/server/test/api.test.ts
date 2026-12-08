@@ -143,6 +143,60 @@ describe('a task runs end to end', () => {
   });
 });
 
+describe('device sessions, over the wire', () => {
+  test('the master token mints a session that then works on its own', async () => {
+    const issued = (await (
+      await call('/api/sessions', { method: 'POST', body: JSON.stringify({ label: 'Test phone' }) })
+    ).json()) as Json;
+    assert.ok(issued['token'], 'a token must come back');
+
+    const asDevice = await fetch(base + '/api/snapshot', {
+      headers: { Authorization: `Bearer ${issued['token']}` },
+    });
+    assert.equal(asDevice.status, 200, 'the session token must work like the master token');
+  });
+
+  test('a device holding a session cannot mint another', async () => {
+    const issued = (await (
+      await call('/api/sessions', { method: 'POST', body: JSON.stringify({}) })
+    ).json()) as Json;
+    const again = await fetch(base + '/api/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${issued['token']}` },
+      body: '{}',
+    });
+    assert.equal(again.status, 403, 'a stolen session must not be able to manufacture more');
+  });
+
+  test('revoking a session kills it immediately and leaves the others alone', async () => {
+    const keep = (await (
+      await call('/api/sessions', { method: 'POST', body: JSON.stringify({ label: 'Keep' }) })
+    ).json()) as Json;
+    const lose = (await (
+      await call('/api/sessions', { method: 'POST', body: JSON.stringify({ label: 'Lose' }) })
+    ).json()) as Json;
+
+    const del = await call(`/api/sessions/${(lose['session'] as Json)['id']}`, { method: 'DELETE' });
+    assert.equal(del.status, 200);
+
+    const dead = await fetch(base + '/api/snapshot', {
+      headers: { Authorization: `Bearer ${lose['token']}` },
+    });
+    assert.equal(dead.status, 401, 'the revoked device must be locked out');
+
+    const alive = await fetch(base + '/api/snapshot', {
+      headers: { Authorization: `Bearer ${keep['token']}` },
+    });
+    assert.equal(alive.status, 200, 'the other device must be unaffected');
+  });
+
+  test('the session list never contains a token', async () => {
+    await call('/api/sessions', { method: 'POST', body: JSON.stringify({ label: 'Listing' }) });
+    const body = await (await call('/api/sessions')).text();
+    assert.ok(!/"token"/.test(body), 'listing sessions must not hand out credentials');
+  });
+});
+
 describe('static serving cannot be walked out of', () => {
   test('a traversal attempt never returns a file from disk', async () => {
     for (const p of ['/../../etc/passwd', '/..%2f..%2fetc%2fpasswd', '/avatars/../../../etc/passwd']) {

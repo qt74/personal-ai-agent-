@@ -160,8 +160,13 @@ export function App(): JSX.Element {
 }
 
 /**
- * Access-token sign-in. The token is minted on the server at first run and
- * printed in its log; it is stored only in localStorage on this device.
+ * Sign-in.
+ *
+ * You paste the master access token the server printed at first start. This
+ * device immediately trades it for a session token of its own and keeps only
+ * that — the master token is never written to storage here. Losing this
+ * device therefore costs you one revocable session, not the key to the whole
+ * office.
  */
 function Login({ onDone }: { onDone: () => void }): JSX.Element {
   const { s } = useLocale();
@@ -174,6 +179,15 @@ function Login({ onDone }: { onDone: () => void }): JSX.Element {
     setError(null);
     setToken(value);
     try {
+      // Trade the pasted token for this device's own session, then keep only
+      // that. If the server is older and has no session route, the pasted
+      // token keeps working — checked below by actually loading the office.
+      try {
+        const issued = await api.signIn();
+        setToken(issued.token);
+      } catch {
+        /* no session endpoint, or already a session token: carry on */
+      }
       await api.snapshot();
       onDone();
     } catch (e) {
@@ -203,8 +217,9 @@ function Login({ onDone }: { onDone: () => void }): JSX.Element {
           {s(UI.send)}
         </button>
         <p className="faint small">
-          The server prints this token on first start and stores it in its data directory. It never
-          leaves this device except as an Authorization header to your own backend.
+          The server prints this token on first start and stores it in its data directory. This
+          device swaps it for a session of its own, which you can revoke later from any other
+          signed-in device without affecting the rest.
         </p>
       </div>
     </div>

@@ -76,7 +76,13 @@ import {
   setConnectorSecret,
 } from '../connectors/registry.js';
 import { completeApprovedTask, drainQueue } from '../agents/runtime.js';
-import { requireAuth } from './auth.js';
+import { callerOf, requireAuth } from './auth.js';
+import {
+  createSession,
+  listSessions,
+  revokeOtherSessions,
+  revokeSession,
+} from '../core/sessions.js';
 
 /**
  * Push a fresh snapshot to every connected client. Used when the shape of the
@@ -131,6 +137,56 @@ export function registerRoutes(app: FastifyInstance): void {
   // --- everything below requires the access token --------------------------
   app.register(async (api) => {
     api.addHook('preHandler', requireAuth);
+
+    // --- device sessions ---------------------------------------------------
+    //
+    // Exchanging the master token for a session is the only thing the master
+    // token is needed for after the first sign-in. A device that already holds
+    // a session cannot mint another, so a stolen session token cannot be used
+    // to manufacture more of them.
+    api.post('/api/sessions', async (req, reply) => {
+      const caller = callerOf(req);
+      if (caller.kind === 'session') {
+        return reply.code(403).send({ error: 'already signed in on this device' });
+      }
+      const parsed = z
+        .object({ label: z.string().max(80).optional() })
+        .safeParse(req.body ?? {});
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+
+      const issued = createSession({
+        label: parsed.data.label,
+        userAgent: String(req.headers['user-agent'] ?? ''),
+        ip: req.ip,
+      });
+      publishSnapshot();
+      return issued;
+    });
+
+    api.get('/api/sessions', async (req) => {
+      const caller = callerOf(req);
+      return {
+        sessions: listSessions(),
+        currentId: caller.kind === 'session' ? caller.sessionId : null,
+      };
+    });
+
+    api.delete('/api/sessions/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      if (!revokeSession(id)) return reply.code(404).send({ error: 'no such live session' });
+      publishSnapshot();
+      return { ok: true };
+    });
+
+    // Sign out everywhere else: keeps the device making the request, or all
+    // of them when the master token is being used from a terminal.
+    api.post('/api/sessions/revoke-others', async (req) => {
+      const caller = callerOf(req);
+      const keep = caller.kind === 'session' ? caller.sessionId : '';
+      const revoked = revokeOtherSessions(keep);
+      publishSnapshot();
+      return { revoked };
+    });
 
     api.get('/api/snapshot', async () => snapshot());
     api.get('/api/office', async () => ({

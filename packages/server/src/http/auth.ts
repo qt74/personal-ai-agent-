@@ -1,16 +1,8 @@
-import { timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { config } from '../config.js';
 import { audit } from '../core/audit.js';
+import { isMasterToken, useSession } from '../core/sessions.js';
 import { checkRequestRate, clearFailedAuth, isLockedOut, recordFailedAuth } from './ratelimit.js';
-
-/** Constant-time compare so the token cannot be guessed by timing. */
-function sameToken(given: string): boolean {
-  const a = Buffer.from(given);
-  const b = Buffer.from(config.accessToken);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
 
 function presentedToken(req: FastifyRequest): string | null {
   const header = req.headers.authorization;
@@ -22,10 +14,36 @@ function presentedToken(req: FastifyRequest): string | null {
   return typeof q === 'string' && q ? q : null;
 }
 
-export function isAuthorised(req: FastifyRequest): boolean {
-  if (!config.authRequired) return true;
+/**
+ * Who is making this request.
+ *
+ * `master` is the bootstrap token from the data directory — it can mint
+ * sessions. `session` is a device that was signed in with it and can be
+ * revoked on its own. Everything else in the API treats the two alike; only
+ * session management cares about the difference.
+ */
+export type Caller =
+  | { kind: 'master' }
+  | { kind: 'session'; sessionId: string }
+  | { kind: 'open' };
+
+/** Resolve the caller, or null when nothing valid was presented. */
+export function identify(req: FastifyRequest): Caller | null {
+  if (!config.authRequired) return { kind: 'open' };
   const token = presentedToken(req);
-  return Boolean(token && sameToken(token));
+  if (!token) return null;
+  if (isMasterToken(token)) return { kind: 'master' };
+  const session = useSession(token);
+  return session ? { kind: 'session', sessionId: session.id } : null;
+}
+
+export function isAuthorised(req: FastifyRequest): boolean {
+  return identify(req) !== null;
+}
+
+/** The caller resolved by requireAuth, for routes that need to know. */
+export function callerOf(req: FastifyRequest): Caller {
+  return identify(req) ?? { kind: 'open' };
 }
 
 /**

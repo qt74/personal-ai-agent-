@@ -38,6 +38,23 @@ async function main(): Promise<void> {
   });
   await app.register(websocket, { options: { maxPayload: 1 * 1024 * 1024 } });
 
+  // A DELETE that declares application/json and sends no body is a perfectly
+  // ordinary request — most HTTP clients set the header once for the whole
+  // session. Treat an empty body as an empty object instead of a 400.
+  app.addContentTypeParser(
+    'application/json',
+    { parseAs: 'string' },
+    (_req, body: string, done) => {
+      const text = body.trim();
+      if (text.length === 0) return done(null, {});
+      try {
+        done(null, JSON.parse(text));
+      } catch (err) {
+        done(err as Error, undefined);
+      }
+    },
+  );
+
   registerRoutes(app);
   registerWebSocket(app);
 

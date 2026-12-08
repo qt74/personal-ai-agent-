@@ -238,3 +238,23 @@ CREATE TABLE IF NOT EXISTS desk_overrides (
   department  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
+
+-- One row per signed-in device. The master access token stays the bootstrap
+-- key; each device exchanges it once for a session token of its own, which
+-- can be revoked without locking every other device out.
+--
+-- Only a hash of the token is stored, so a copy of this database does not
+-- hand anyone a working credential.
+CREATE TABLE IF NOT EXISTS sessions (
+  id           TEXT PRIMARY KEY,
+  token_hash   TEXT NOT NULL UNIQUE,
+  label        TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  expires_at   TEXT NOT NULL,
+  revoked_at   TEXT,
+  user_agent   TEXT NOT NULL DEFAULT '',
+  created_ip   TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_hash ON sessions(token_hash);

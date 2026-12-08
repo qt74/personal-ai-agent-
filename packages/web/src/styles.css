@@ -408,3 +408,10 @@ tr:last-child td { border-bottom: none; }
   border: 1px solid var(--line);
   background: #141a26;
 }
+
+/* Device sessions. Each line is its own row so the label, the timestamps and
+   the expiry never run into one another. */
+.device-row { align-items: flex-start; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.device-row > div > span { display: block; }
+.device-row .name { font-weight: 600; margin-bottom: 2px; }
+.device-row button { flex: 0 0 auto; }

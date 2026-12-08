@@ -50,14 +50,17 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${getToken()}`,
-      ...(init.headers ?? {}),
-    },
-  });
+  // Only declare a JSON body when one is actually being sent: a DELETE that
+  // claims application/json and carries nothing is rejected as a malformed
+  // body, which is a confusing 400 for what is a perfectly good request.
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${getToken()}`,
+    ...((init.headers as Record<string, string> | undefined) ?? {}),
+  };
+  if (init.body !== undefined && headers['Content-Type'] === undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(path, { ...init, headers });
   if (!res.ok) {
     let detail = res.statusText;
     try {
@@ -74,9 +77,28 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 
+export interface DeviceSession {
+  id: string;
+  label: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  userAgent: string;
+  createdIp: string;
+}
+
 export const api = {
   health: () => request<{ ok: boolean; simulated: boolean }>('/api/health'),
   snapshot: () => request<OfficeSnapshot>('/api/snapshot'),
+
+  /** Trade the master token for this device's own revocable session. */
+  signIn: () => post<{ session: DeviceSession; token: string }>('/api/sessions', {}),
+  sessions: () =>
+    request<{ sessions: DeviceSession[]; currentId: string | null }>('/api/sessions'),
+  revokeSession: (id: string) =>
+    request<{ ok: boolean }>(`/api/sessions/${id}`, { method: 'DELETE' }),
+  revokeOtherSessions: () => post<{ revoked: number }>('/api/sessions/revoke-others'),
 
   employee: (id: string) =>
     request<{

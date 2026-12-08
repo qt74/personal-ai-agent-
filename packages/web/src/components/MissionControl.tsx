@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { EMPLOYEE_BY_ID, UI } from '@ai-os/shared';
 import { api } from '../api.js';
+import { DevicesPanel } from './DevicesPanel.js';
 import { useLocale, useStore } from '../store.js';
 import { bytes, dateTime, duration, num } from '../format.js';
 
@@ -139,6 +140,7 @@ export function MissionControl(): JSX.Element {
           </tbody>
         </table>
       </div>
+      <DevicesPanel />
     </>
   );
 }

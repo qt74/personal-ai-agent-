@@ -52,6 +52,12 @@ export const config = {
   encryptionKey,
   /** Set false only behind another auth layer. */
   authRequired: bool('AI_OS_AUTH_REQUIRED', true),
+  /**
+   * How long a device stays signed in before it must present the master
+   * token again. Ninety days by default: long enough that a phone is not a
+   * nuisance, short enough that a forgotten device does not stay valid.
+   */
+  sessionTtlMs: num('AI_OS_SESSION_TTL_MS', 90 * 24 * 60 * 60 * 1000),
 
   ceoName: env('AI_OS_CEO_NAME', 'CEO')!,
   defaultLocale: (env('AI_OS_LOCALE', 'en') === 'ar' ? 'ar' : 'en') as 'en' | 'ar',

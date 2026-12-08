@@ -1,5 +1,7 @@
 // Gmail + Google Calendar through the official Google APIs and OAuth 2.0.
-import { google } from 'googleapis';
+// googleapis is large: load it only when Google is actually used (keeps memory low on small servers).
+let _google;
+const gapi = async () => (_google ||= (await import('googleapis')).google);
 import { config } from '../config.js';
 import { q, q1 } from '../db.js';
 import { encrypt, decrypt } from '../crypto.js';
@@ -13,14 +15,15 @@ const SCOPES = [
 const redirect = () => `${config.publicUrl}/api/integrations/google/callback`;
 export const googleConfigured = () => !!(config.google.clientId && config.google.clientSecret);
 
-function oauth() { return new google.auth.OAuth2(config.google.clientId, config.google.clientSecret, redirect()); }
+async function oauth() { const google = await gapi(); return new google.auth.OAuth2(config.google.clientId, config.google.clientSecret, redirect()); }
 
-export function googleAuthUrl(state) {
-  return oauth().generateAuthUrl({ access_type: 'offline', prompt: 'consent', scope: SCOPES, state });
+export async function googleAuthUrl(state) {
+  return (await oauth()).generateAuthUrl({ access_type: 'offline', prompt: 'consent', scope: SCOPES, state });
 }
 
 export async function googleCallback(code) {
-  const o = oauth();
+  const google = await gapi();
+  const o = await oauth();
   const { tokens } = await o.getToken(code);
   o.setCredentials(tokens);
   const info = await google.oauth2({ version: 'v2', auth: o }).userinfo.get();
@@ -32,7 +35,8 @@ export async function googleCallback(code) {
 async function client() {
   const row = await q1(`SELECT * FROM integrations WHERE provider='google' AND status='connected'`);
   if (!row) return null;
-  const o = oauth();
+  const google = await gapi();
+  const o = await oauth();
   o.setCredentials(decrypt(row.tokens_enc));
   o.on('tokens', async (t) => { // persist refreshed tokens
     const merged = { ...decrypt(row.tokens_enc), ...t };

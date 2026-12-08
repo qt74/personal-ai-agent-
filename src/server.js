@@ -262,7 +262,7 @@ export async function buildServer({ dbOpts = {}, background = true } = {}) {
     if (p === 'microsoft' && !msConfigured()) throw new Error('Set MS_CLIENT_ID and MS_CLIENT_SECRET first (see README).');
     const state = randomToken(16);
     await cacheSet(`oauth:${state}`, { p }, 600);
-    return reply.redirect(p === 'google' ? googleAuthUrl(state) : msAuthUrl(state));
+    return reply.redirect(p === 'google' ? await googleAuthUrl(state) : msAuthUrl(state));
   });
   app.get('/api/integrations/:p/callback', async (req, reply) => {
     const ok = await cacheGet(`oauth:${req.query.state}`);

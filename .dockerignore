@@ -1,0 +1,31 @@
+# Keep the build context small and the image reproducible. Everything the
+# image needs is installed and compiled inside it, so nothing built or
+# installed locally should be copied in.
+
+.git
+.github
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Local state. data/ holds the access token, the encryption key and the
+# database — none of it belongs in an image.
+data
+**/.test-data
+.env
+.env.*
+!.env.example
+
+docs
+README.md
+Caddyfile
+docker-compose.yml
+Dockerfile
+
+# Tests run in CI, not in the image.
+packages/server/test
+packages/server/tsconfig.test.json
+
+**/.DS_Store
+*.log

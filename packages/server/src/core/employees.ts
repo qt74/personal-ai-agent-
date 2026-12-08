@@ -5,10 +5,11 @@ import type {
   EmployeeState,
   PermissionLevel,
 } from '@ai-os/shared';
-import { DEPARTMENTS, EMPLOYEES, EMPLOYEE_BY_ID, MEETING_SEATS, STATE_LABELS } from '@ai-os/shared';
+import { DEPARTMENTS, MEETING_SEATS, STATE_LABELS } from '@ai-os/shared';
 import { getDb, nowIso, parseJson } from '../db/index.js';
 import { audit } from './audit.js';
 import { publish, recordActivity } from './bus.js';
+import { employeeById, roster } from './roster.js';
 
 function rowToRuntime(r: Record<string, any>): EmployeeRuntime {
   return {
@@ -56,7 +57,7 @@ export function seedEmployees(): void {
      ON CONFLICT(employee_id) DO NOTHING`,
   );
   db.transaction(() => {
-    for (const e of EMPLOYEES) {
+    for (const e of roster()) {
       insertRuntime.run(e.id, STATE_LABELS.idle.en, STATE_LABELS.idle.ar, e.desk.x, e.desk.y);
       insertSettings.run(
         e.id,
@@ -104,7 +105,7 @@ export function updateSettings(
   employeeId: string,
   patch: Partial<Omit<EmployeeSettings, 'employeeId'>>,
 ): EmployeeSettings | null {
-  const employee = EMPLOYEE_BY_ID[employeeId];
+  const employee = employeeById(employeeId);
   const current = getSettings(employeeId);
   if (!employee || !current) return null;
 
@@ -165,10 +166,10 @@ export function setState(
   currentTaskId?: string | null,
   opts: { progress?: number | null; activeTool?: string | null; error?: string | null } = {},
 ): EmployeeRuntime | null {
-  const employee = EMPLOYEE_BY_ID[employeeId];
+  const employee = employeeById(employeeId);
   if (!employee) return null;
 
-  const seatIndex = EMPLOYEES.findIndex((e) => e.id === employeeId) % MEETING_SEATS.length;
+  const seatIndex = roster().findIndex((e) => e.id === employeeId) % MEETING_SEATS.length;
   const position = state === 'collaborating' ? MEETING_SEATS[seatIndex]! : employee.desk;
   const line = statusLine ?? STATE_LABELS[state];
   const existing = getRuntime(employeeId);
@@ -222,7 +223,7 @@ export function markTaskOutcome(employeeId: string, ok: boolean): void {
 
 /** Bring the office online at boot, respecting disabled and paused settings. */
 export function openOffice(): void {
-  for (const e of EMPLOYEES) {
+  for (const e of roster()) {
     const s = getSettings(e.id);
     const state: EmployeeState = !s?.enabled ? 'disabled' : s.paused ? 'paused' : 'idle';
     setState(e.id, state, STATE_LABELS[state], null, { progress: null, activeTool: null });
@@ -230,8 +231,8 @@ export function openOffice(): void {
   recordActivity({
     kind: 'system',
     text: {
-      en: `Office online — ${EMPLOYEES.length} employees staffing ${new Set(EMPLOYEES.map((e) => e.department)).size} of ${DEPARTMENTS.length} rooms.`,
-      ar: `المكتب يعمل — ${EMPLOYEES.length} موظفاً يشغّلون ${new Set(EMPLOYEES.map((e) => e.department)).size} من ${DEPARTMENTS.length} غرف.`,
+      en: `Office online — ${roster().length} employees staffing ${new Set(roster().map((e) => e.department)).size} of ${DEPARTMENTS.length} rooms.`,
+      ar: `المكتب يعمل — ${roster().length} موظفاً يشغّلون ${new Set(roster().map((e) => e.department)).size} من ${DEPARTMENTS.length} غرف.`,
     },
     path: 'system',
   });
@@ -239,5 +240,5 @@ export function openOffice(): void {
 
 /** Park everyone when the emergency stop is engaged. */
 export function closeOffice(): void {
-  for (const e of EMPLOYEES) setState(e.id, 'offline', STATE_LABELS.offline, null, { progress: null });
+  for (const e of roster()) setState(e.id, 'offline', STATE_LABELS.offline, null, { progress: null });
 }

@@ -1,5 +1,5 @@
 import type { Task, TaskStep } from '@ai-os/shared';
-import { EMPLOYEE_BY_ID, STATE_LABELS } from '@ai-os/shared';
+import { STATE_LABELS } from '@ai-os/shared';
 import { nowIso } from '../db/index.js';
 import { log } from '../logger.js';
 import { requestApproval } from '../core/approvals.js';
@@ -16,6 +16,8 @@ import {
   updateTask,
 } from '../core/tasks.js';
 import { isDesktopConnected } from '../core/health.js';
+import { reviewAsQaManager } from './qa.js';
+import { employeeById } from '../core/roster.js';
 
 let draining = false;
 
@@ -31,7 +33,7 @@ export async function runOnce(): Promise<boolean> {
   const task = nextQueuedTask({ desktopConnected: isDesktopConnected() });
   if (!task) return false;
 
-  const employee = EMPLOYEE_BY_ID[task.employeeId];
+  const employee = employeeById(task.employeeId);
   const name = employee?.name ?? { en: task.employeeId, ar: task.employeeId };
 
   if (!isAvailable(task.employeeId)) return false;
@@ -100,12 +102,19 @@ export async function runOnce(): Promise<boolean> {
     const noteSuffix = outcome.note ? `\n\n> ${outcome.note.en}` : '';
     const finalStatus = approvalId ? 'awaiting_approval' : 'done';
 
+    // The Quality Assurance Manager reviews the deliverable before it is
+    // presented as finished. The review is deterministic and costs nothing,
+    // so it runs on every task rather than only on expensive ones.
+    const review = reviewAsQaManager(task, outcome);
+
     updateTask(task.id, {
       status: finalStatus,
       output: outcome.output + noteSuffix,
       sources: outcome.sources,
       executionPath: outcome.path,
       approvalId,
+      qaVerdict: review?.verdict ?? null,
+      qaNotes: review?.findings ?? [],
       progress: 100,
       finishedAt: nowIso(),
     });

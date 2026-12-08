@@ -96,6 +96,39 @@ State is derived from what the backend is doing, never decorated:
 The office CSS maps each state to one animation. `low-resource` freezes them all
 and keeps every colour.
 
+## Quality review
+
+Every finished deliverable passes the Quality Assurance Manager before it is
+presented as done. The review is deterministic — empty or truncated output,
+leftover `TODO`/`TBD` scaffolding, figures and external claims quoted with no
+source, asserted certainty with nothing behind it, a list shorter than the
+count the brief asked for, and output produced without a model key.
+
+It runs on every task precisely because it costs nothing. Putting a second
+model over each answer would roughly double the bill to re-read what the first
+model just wrote, which is the spend this system exists to avoid.
+
+The verdict is `pass`, `concerns` or `fail`, with one bilingual finding per
+issue. A pass states only that no defect of these kinds was detected — never
+that the content is correct, which deterministic checks cannot establish. A
+paused or disabled QA Manager returns no review at all rather than a silent
+pass. Truncation is checked only on model output, since rule and cache output
+is produced by code that either completes or throws.
+
+## Runtime roster
+
+Built-in staff are defined in code; employees the CEO creates at runtime live
+in `custom_employees` as JSON. `core/roster.ts` merges the two and caches the
+result, and every server module reads the roster through it, so a new employee
+is immediately routable, chattable, billable and visible on the floor.
+
+Creating one re-lays out the whole room by arithmetic, so no desk ever lands
+outside its walls or on top of a colleague. Connector grants are validated
+against the registry, and the daily cap is clamped against the CEO's own
+per-task ceiling. Built-in staff can be disabled but not deleted, so their
+history and costs stay attributable; runtime employees can be retired, and
+their finished work is kept.
+
 ## Skill discovery
 
 `scoreRepo` weights relevance 30, maintenance 15, security 15, efficiency 12,

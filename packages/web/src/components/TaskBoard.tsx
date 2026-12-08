@@ -160,15 +160,33 @@ export function TaskBoard({
 
               {open.qaVerdict ? (
                 <section className="panel">
-                  <h2>{s(UI.qa)}</h2>
+                  <h2>
+                    {s(UI.qa)}
+                    <span className="hint">{s(UI.measured)}</span>
+                  </h2>
                   <span
                     className={`chip ${
                       open.qaVerdict === 'pass' ? 'good' : open.qaVerdict === 'fail' ? 'bad' : 'warn'
                     }`}
                   >
-                    {open.qaVerdict}
+                    {s(
+                      open.qaVerdict === 'pass'
+                        ? UI.qaPass
+                        : open.qaVerdict === 'fail'
+                          ? UI.qaFail
+                          : UI.qaConcerns,
+                    )}
                   </span>
-                  {open.qaNotes ? <p className="small muted">{open.qaNotes}</p> : null}
+                  {open.qaNotes.length > 0 ? (
+                    <ul className="small" style={{ marginTop: 8 }}>
+                      {open.qaNotes.map((n, i) => (
+                        <li key={i}>{s(n)}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <p className="faint small" style={{ marginTop: 6 }}>
+                    {s(UI.qaBasis)}
+                  </p>
                 </section>
               ) : null}
 
@@ -292,6 +310,11 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }): JSX.Elem
           {task.requiresDesktop ? ` · ${s(UI.queued)}` : ''}
         </span>
         <span className="status">
+          {task.qaVerdict && task.qaVerdict !== 'pass' ? (
+            <span className={`chip ${task.qaVerdict === 'fail' ? 'bad' : 'warn'}`}>
+              {s(task.qaVerdict === 'fail' ? UI.qaFail : UI.qaConcerns)}
+            </span>
+          ) : null}{' '}
           {s(TASK_STATUS_LABELS[task.status])} · {task.progress}% ·{' '}
           {task.executionPath ? s(pathLabel(task.executionPath)) : '—'} ·{' '}
           {qar(task.costUsd, snapshot?.budget.usdToQar, locale)}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   DEPARTMENT_BY_ID,
+  EMPLOYEES,
   STATE_LABELS,
   TASK_STATUS_LABELS,
   UI,
@@ -115,6 +116,8 @@ export function EmployeePanel({ employeeId, onClose, onOpenTask }: Props): JSX.E
   };
 
   if (!employee || !settings) return null;
+  // Built-in staff are defined in code: they can be disabled, never deleted.
+  const builtIn = EMPLOYEES.some((e) => e.id === employeeId);
   const dept = DEPARTMENT_BY_ID[employee.department];
   const state = runtime?.state ?? 'offline';
 
@@ -220,7 +223,19 @@ export function EmployeePanel({ employeeId, onClose, onOpenTask }: Props): JSX.E
               >
                 {settings.enabled ? s(UI.disable) : s(UI.enable)}
               </button>
+              {builtIn ? null : (
+                <button
+                  className="danger"
+                  onClick={() => {
+                    if (!window.confirm(s(UI.confirmRetire))) return;
+                    void api.deleteEmployee(employeeId).then(onClose).catch((e: Error) => setError(e.message));
+                  }}
+                >
+                  {s(UI.retire)}
+                </button>
+              )}
             </div>
+            {builtIn ? <p className="faint small">{s(UI.retireBuiltIn)}</p> : null}
             <div className="kv" style={{ marginTop: 8 }}>
               <span className="k">{s(UI.permissions)}</span>
               <span className="v">

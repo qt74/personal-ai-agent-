@@ -1,10 +1,11 @@
 import type { Approval, ApprovalRisk, Bilingual } from '@ai-os/shared';
-import { EMPLOYEE_BY_ID } from '@ai-os/shared';
+
 import { getDb, nowIso, parseJson } from '../db/index.js';
 import { audit } from './audit.js';
 import { publish, recordActivity } from './bus.js';
 import { id } from './ids.js';
 import { proposeMemory } from './memory.js';
+import { employeeById } from './roster.js';
 
 function rowToApproval(r: Record<string, any>): Approval {
   return {
@@ -83,7 +84,7 @@ export function requestApproval(args: {
 
   audit(approval.employeeId, 'approval.requested', approval.id, { action: approval.action });
   publish({ type: 'approval', data: approval });
-  const who = EMPLOYEE_BY_ID[approval.employeeId];
+  const who = employeeById(approval.employeeId);
   recordActivity({
     kind: 'approval.requested',
     employeeId: approval.employeeId,

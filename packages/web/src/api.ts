@@ -1,5 +1,9 @@
 import type {
   Approval,
+  Bilingual,
+  DepartmentId,
+  ModelTier,
+  PermissionLevel,
   ChatMessage,
   ConnectorInfo,
   CostEntry,
@@ -83,6 +87,22 @@ export const api = {
       chat: ChatMessage[];
       cost: { costUsd: number; tokensIn: number; tokensOut: number } | null;
     }>(`/api/employees/${id}`),
+
+  createEmployee: (body: {
+    name: Bilingual;
+    role: Bilingual;
+    department: DepartmentId;
+    mandate: Bilingual;
+    personality: Bilingual;
+    skills: string[];
+    connectors: string[];
+    defaultTier: ModelTier;
+    permissionLevel: PermissionLevel;
+    maxTokensPerTask: number;
+    dailyCostCapUsd: number;
+  }) => post<Employee>('/api/employees', body),
+  deleteEmployee: (id: string) =>
+    request<{ removed: boolean }>(`/api/employees/${id}`, { method: 'DELETE' }),
 
   updateSettings: (id: string, patch: Partial<Omit<EmployeeSettings, 'employeeId'>>) =>
     request<EmployeeSettings>(`/api/employees/${id}/settings`, {

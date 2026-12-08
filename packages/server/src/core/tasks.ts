@@ -1,4 +1,5 @@
 import type {
+  Bilingual,
   CreateTaskInput,
   DepartmentId,
   ExecutionPath,
@@ -7,12 +8,13 @@ import type {
   TaskStatus,
   TaskStep,
 } from '@ai-os/shared';
-import { EMPLOYEES, EMPLOYEE_BY_ID } from '@ai-os/shared';
+
 import { getDb, nowIso, parseJson } from '../db/index.js';
 import { audit } from './audit.js';
 import { publish, recordActivity } from './bus.js';
 import { isAvailable } from './employees.js';
 import { id } from './ids.js';
+import { employeeById, roster } from './roster.js';
 
 function rowToTask(r: Record<string, any>): Task {
   return {
@@ -36,7 +38,7 @@ function rowToTask(r: Record<string, any>): Task {
     error: r['error'] as string | null,
     approvalId: r['approval_id'] as string | null,
     qaVerdict: r['qa_verdict'] as Task['qaVerdict'],
-    qaNotes: r['qa_notes'] as string | null,
+    qaNotes: parseJson<Bilingual[]>(r['qa_notes'] as string, []),
     origin: r['origin'] as Task['origin'],
     requiresDesktop: Boolean(r['requires_desktop']),
     runAfter: r['run_after'] as string | null,
@@ -55,7 +57,7 @@ export function routeToEmployee(text: string): string {
   const haystack = text.toLowerCase();
   let best = { id: 'chief-of-staff', score: -1 };
 
-  for (const e of EMPLOYEES) {
+  for (const e of roster()) {
     if (!isAvailable(e.id)) continue;
     let score = 0;
     for (const skill of e.skills) {
@@ -71,7 +73,7 @@ export function routeToEmployee(text: string): string {
 
 export function createTask(input: CreateTaskInput): Task {
   const employeeId = input.employeeId ?? routeToEmployee(`${input.title} ${input.brief ?? ''}`);
-  const employee = EMPLOYEE_BY_ID[employeeId];
+  const employee = employeeById(employeeId);
   if (!employee) throw new Error(`unknown employee: ${employeeId}`);
 
   const scheduled = Boolean(input.runAfter && new Date(input.runAfter).getTime() > Date.now());
@@ -97,7 +99,7 @@ export function createTask(input: CreateTaskInput): Task {
     error: null,
     approvalId: null,
     qaVerdict: null,
-    qaNotes: null,
+    qaNotes: [],
     origin: input.origin ?? 'ceo',
     requiresDesktop: input.requiresDesktop ?? false,
     runAfter: input.runAfter ?? null,
@@ -238,7 +240,7 @@ export function updateTask(taskId: string, patch: Partial<Task>): Task | null {
       error: next.error,
       approvalId: next.approvalId,
       qaVerdict: next.qaVerdict,
-      qaNotes: next.qaNotes,
+      qaNotes: JSON.stringify(next.qaNotes),
       requiresDesktop: next.requiresDesktop ? 1 : 0,
       runAfter: next.runAfter,
       startedAt: next.startedAt,
@@ -288,7 +290,7 @@ export function reprioritiseTask(taskId: string, priority: Priority): Task | nul
 }
 
 export function reassignTask(taskId: string, employeeId: string): Task | null {
-  const employee = EMPLOYEE_BY_ID[employeeId];
+  const employee = employeeById(employeeId);
   if (!employee) return null;
   audit('ceo', 'task.reassigned', taskId, { employeeId });
   return updateTask(taskId, { employeeId, department: employee.department });

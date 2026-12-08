@@ -9,6 +9,7 @@ import { CostPanel } from './components/CostPanel.js';
 import { EmployeePanel } from './components/EmployeePanel.js';
 import { MemoryPanel } from './components/MemoryPanel.js';
 import { MissionControl } from './components/MissionControl.js';
+import { HirePanel } from './components/HirePanel.js';
 import { Office } from './components/Office.js';
 import { SkillsPanel } from './components/SkillsPanel.js';
 import { TopBar } from './components/TopBar.js';
@@ -92,7 +93,12 @@ export function App(): JSX.Element {
 
       <div className="main">
         <div className="content">
-          {tab === 'office' ? <Office selected={selected} onSelect={setSelected} /> : null}
+          {tab === 'office' ? (
+            <>
+              <Office selected={selected} onSelect={setSelected} />
+              <HirePanel />
+            </>
+          ) : null}
           {tab === 'tasks' ? <TaskBoard openTaskId={openTask} onOpenTask={openOnTask} /> : null}
           {tab === 'approvals' ? <ApprovalsPanel /> : null}
           {tab === 'memory' ? <MemoryPanel /> : null}

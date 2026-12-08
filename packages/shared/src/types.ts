@@ -190,7 +190,8 @@ export interface Task {
   approvalId: string | null;
   /** QA verdict, when the Quality Assurance Manager reviewed the deliverable. */
   qaVerdict: 'pass' | 'concerns' | 'fail' | null;
-  qaNotes: string | null;
+  /** One finding per entry, so the review reads in either language. */
+  qaNotes: Bilingual[];
   origin: 'ceo' | 'schedule' | 'delegation' | 'event';
   /** Set for work that must wait for the desktop host to reconnect. */
   requiresDesktop: boolean;

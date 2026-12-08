@@ -219,3 +219,12 @@ CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- Employees the CEO created at runtime. Built-in staff live in code; these
+-- live here, and the two are merged into one roster at read time.
+CREATE TABLE IF NOT EXISTS custom_employees (
+  id          TEXT PRIMARY KEY,
+  employee_json TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  archived    INTEGER NOT NULL DEFAULT 0
+);

@@ -104,6 +104,13 @@ export const DEPARTMENTS: Department[] = [
   },
 ];
 
+/** Every room id, for runtime validation of a newly created employee. */
+export const DEPARTMENT_IDS = [
+  'ceo-office', 'executive', 'assistant', 'academic', 'business', 'research',
+  'technology', 'creative', 'finance', 'operations', 'security', 'innovation',
+  'meeting', 'mission-control',
+] as const satisfies readonly DepartmentId[];
+
 export const DEPARTMENT_BY_ID: Record<string, Department> = Object.fromEntries(
   DEPARTMENTS.map((d) => [d.id, d]),
 );

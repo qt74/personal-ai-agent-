@@ -1,5 +1,5 @@
 import type { Bilingual, EmployeeState, ExecutionPath, ModelTier, Task } from '@ai-os/shared';
-import { EMPLOYEE_BY_ID, TIER_ORDER, clampTier, modelForTier, priceCall } from '@ai-os/shared';
+import { TIER_ORDER, clampTier, modelForTier, priceCall } from '@ai-os/shared';
 import { getProvider } from '../llm/provider.js';
 import { log } from '../logger.js';
 import { cacheGet, cacheKey, cachePut } from './cache.js';
@@ -8,6 +8,7 @@ import { getSettings } from './employees.js';
 import { confirmedContext } from './memory.js';
 import { matchRule, type RuleResult } from './rules.js';
 import { modeProfile } from './state.js';
+import { employeeById } from './roster.js';
 
 export interface RoutedOutcome {
   path: ExecutionPath;
@@ -61,7 +62,7 @@ export function complexityScore(task: Task): number {
  */
 export function tierForTask(task: Task): ModelTier {
   const profile = modeProfile();
-  const employee = EMPLOYEE_BY_ID[task.employeeId];
+  const employee = employeeById(task.employeeId);
   const score = complexityScore(task);
 
   let tier: ModelTier = 'nano';
@@ -86,7 +87,7 @@ export function tierForTask(task: Task): ModelTier {
  * time. Nothing volatile (clock, task id, counters) belongs in here.
  */
 export function systemPromptFor(task: Task): string {
-  const employee = EMPLOYEE_BY_ID[task.employeeId];
+  const employee = employeeById(task.employeeId);
   if (!employee) return 'You are a professional assistant.';
   const memories = confirmedContext(employee.department);
 

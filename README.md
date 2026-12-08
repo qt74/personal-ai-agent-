@@ -42,6 +42,18 @@ Quality widen that, and the UI states what each one changes.
 **Approvals.** Every mutating connector capability is gated. A standing rule is
 created only when you tick the box. Read-only employees are blocked outright.
 
+**Quality review.** Every deliverable is checked by the QA Manager before it
+is shown as done — empty or truncated output, leftover placeholders, unsourced
+figures, overclaimed certainty, a short list where you asked for five. The
+check is deterministic and costs nothing, and a pass says only that no defect
+of those kinds was found, never that the content is correct.
+
+**A company you can grow.** Create a specialist at runtime: give it a name,
+a room, a mandate, routing keywords, connector grants and its own spend caps.
+It appears at a desk immediately and the zero-token router starts assigning it
+work. Built-in staff can be disabled but not deleted, so their history stays
+attributable.
+
 **Memory.** A proposed memory is never put into a prompt. Only confirmed ones
 are, and you can edit, reject, export or disable the whole mechanism.
 
@@ -88,6 +100,5 @@ cost, connectors, skill discovery, mission control, emergency stop, bilingual
 UI, PWA shell, Docker deployment.
 
 Specified and not yet built: the desktop Electron shell (tray, auto-start,
-voice), push notifications, a local-model provider (Ollama), QA review wired
-into the task pipeline, creating new employees at runtime, MFA and device
+voice), push notifications, a local-model provider (Ollama), MFA and device
 management, and a Postgres adapter for multi-node deployment.

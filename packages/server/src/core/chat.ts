@@ -1,5 +1,5 @@
 import type { ChatMessage, ExecutionPath } from '@ai-os/shared';
-import { EMPLOYEE_BY_ID, MODE_PROFILES, clampTier, modelForTier, priceCall } from '@ai-os/shared';
+import { MODE_PROFILES, clampTier, modelForTier, priceCall } from '@ai-os/shared';
 import { getDb, nowIso } from '../db/index.js';
 import { getProvider } from '../llm/provider.js';
 import { cacheGet, cacheKey, cachePut } from './cache.js';
@@ -10,6 +10,7 @@ import { confirmedContext } from './memory.js';
 import { id } from './ids.js';
 import { emergencyStopped, modeProfile } from './state.js';
 import { STATE_LABELS } from '@ai-os/shared';
+import { employeeById } from './roster.js';
 
 function rowToMessage(r: Record<string, any>): ChatMessage {
   return {
@@ -53,7 +54,7 @@ export async function sendToEmployee(
   employeeId: string,
   text: string,
 ): Promise<{ reply: ChatMessage; sent: ChatMessage }> {
-  const employee = EMPLOYEE_BY_ID[employeeId];
+  const employee = employeeById(employeeId);
   if (!employee) throw new Error(`unknown employee: ${employeeId}`);
 
   const sent = save({

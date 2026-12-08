@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { OperatingMode, Priority } from '@ai-os/shared';
-import { DEPARTMENTS, EMPLOYEES, EMPLOYEE_BY_ID } from '@ai-os/shared';
+import { DEPARTMENTS, DEPARTMENT_IDS } from '@ai-os/shared';
 import { config } from '../config.js';
 import { auditTrail } from '../core/audit.js';
-import { recentActivity } from '../core/bus.js';
+import { publish, recentActivity } from '../core/bus.js';
 import {
   getApproval,
   listApprovals,
@@ -19,6 +19,7 @@ import {
   listSettings,
   openOffice,
   closeOffice,
+  seedEmployees,
   updateSettings,
 } from '../core/employees.js';
 import { databaseReachable, desktopHeartbeat, systemHealth } from '../core/health.js';
@@ -51,6 +52,7 @@ import {
   setOperatingMode,
   memoryDisabled,
 } from '../core/state.js';
+import { archiveEmployee, createEmployee, employeeById, roster } from '../core/roster.js';
 import {
   cancelTask,
   createTask,
@@ -67,6 +69,15 @@ import {
 } from '../connectors/registry.js';
 import { completeApprovedTask, drainQueue } from '../agents/runtime.js';
 import { requireAuth } from './auth.js';
+
+/**
+ * Push a fresh snapshot to every connected client. Used when the shape of the
+ * office itself changes — a new desk, or one retired — because the incremental
+ * events only carry rows, not the roster.
+ */
+function publishSnapshot(): void {
+  publish({ type: 'snapshot', data: snapshot() });
+}
 import { snapshot } from './snapshot.js';
 
 const priority = z.union([
@@ -116,7 +127,7 @@ export function registerRoutes(app: FastifyInstance): void {
     api.get('/api/snapshot', async () => snapshot());
     api.get('/api/office', async () => ({
       departments: DEPARTMENTS,
-      employees: EMPLOYEES,
+      employees: roster(),
       settings: listSettings(),
       runtime: listRuntime(),
     }));
@@ -128,7 +139,7 @@ export function registerRoutes(app: FastifyInstance): void {
     // --- employees ---------------------------------------------------------
     api.get('/api/employees/:id', async (req, reply) => {
       const { id } = req.params as { id: string };
-      const employee = EMPLOYEE_BY_ID[id];
+      const employee = employeeById(id);
       if (!employee) return reply.code(404).send({ error: 'unknown employee' });
       return {
         employee,
@@ -153,8 +164,59 @@ export function registerRoutes(app: FastifyInstance): void {
       const { id } = req.params as { id: string };
       const parsed = z.object({ text: z.string().min(1).max(4000) }).safeParse(req.body);
       if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
-      if (!EMPLOYEE_BY_ID[id]) return reply.code(404).send({ error: 'unknown employee' });
+      if (!employeeById(id)) return reply.code(404).send({ error: 'unknown employee' });
       return sendToEmployee(id, parsed.data.text);
+    });
+
+    /**
+     * Create a specialist at runtime. Caps are mandatory and clamped server
+     * side, so a new employee cannot be given a wider budget than the CEO's
+     * own per-task ceiling allows.
+     */
+    api.post('/api/employees', async (req, reply) => {
+      const bilingual = z.object({ en: z.string().min(1).max(80), ar: z.string().max(80) });
+      const parsed = z
+        .object({
+          name: bilingual,
+          role: bilingual,
+          department: z.enum(DEPARTMENT_IDS),
+          mandate: z.object({ en: z.string().max(600), ar: z.string().max(600) }),
+          personality: z.object({ en: z.string().max(400), ar: z.string().max(400) }),
+          skills: z.array(z.string().min(2).max(40)).max(24).default([]),
+          connectors: z.array(z.string().min(1).max(40)).max(24).default([]),
+          defaultTier: z.enum(['nano', 'standard', 'deep']),
+          permissionLevel: z.enum(['read_only', 'draft', 'act_with_approval', 'autonomous']),
+          maxTokensPerTask: z.number().int().min(500).max(60_000),
+          dailyCostCapUsd: z.number().min(0).max(50),
+        })
+        .safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+
+      // A new employee may only be granted connectors that already exist.
+      const known = new Set(listConnectors().map((c) => c.id));
+      const unknown = parsed.data.connectors.filter((c) => !known.has(c));
+      if (unknown.length > 0) {
+        return reply.code(400).send({ error: `unknown connector(s): ${unknown.join(', ')}` });
+      }
+
+      const employee = createEmployee(parsed.data, config.budget.maxPerTaskUsd);
+      seedEmployees();
+      openOffice();
+      publishSnapshot();
+      return reply.code(201).send(employee);
+    });
+
+    /** Retire a runtime-created employee. Built-in staff are disabled, not removed. */
+    api.delete('/api/employees/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      if (!employeeById(id)) return reply.code(404).send({ error: 'unknown employee' });
+      try {
+        archiveEmployee(id);
+      } catch (err) {
+        return reply.code(400).send({ error: err instanceof Error ? err.message : 'cannot remove' });
+      }
+      publishSnapshot();
+      return { removed: true };
     });
 
     // --- tasks -------------------------------------------------------------
@@ -338,7 +400,7 @@ export function registerRoutes(app: FastifyInstance): void {
         })
         .safeParse(req.body);
       if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
-      if (!EMPLOYEE_BY_ID[parsed.data.employeeId]) {
+      if (!employeeById(parsed.data.employeeId)) {
         return reply.code(400).send({ error: 'unknown employee' });
       }
       return createRoutine(parsed.data);

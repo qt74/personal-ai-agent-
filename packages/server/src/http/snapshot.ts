@@ -1,5 +1,5 @@
 import type { OfficeSnapshot } from '@ai-os/shared';
-import { DEPARTMENTS, EMPLOYEES } from '@ai-os/shared';
+import { DEPARTMENTS } from '@ai-os/shared';
 import { config } from '../config.js';
 import { nowIso } from '../db/index.js';
 import { recentActivity } from '../core/bus.js';
@@ -11,6 +11,7 @@ import { listMemories } from '../core/memory.js';
 import { listSkills } from '../core/skills.js';
 import { listTasks } from '../core/tasks.js';
 import { listConnectors } from '../connectors/registry.js';
+import { roster } from '../core/roster.js';
 
 /** Everything a freshly connected client needs, in one round trip. */
 export function snapshot(): OfficeSnapshot {
@@ -19,7 +20,7 @@ export function snapshot(): OfficeSnapshot {
     timezone: config.timezone,
     locale: config.defaultLocale,
     departments: DEPARTMENTS,
-    employees: EMPLOYEES,
+    employees: roster(),
     settings: listSettings(),
     runtime: listRuntime(),
     tasks: listTasks({ limit: 80 }),

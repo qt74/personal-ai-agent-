@@ -1,0 +1,405 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { OperatingMode, Priority } from '@ai-os/shared';
+import { DEPARTMENTS, EMPLOYEES, EMPLOYEE_BY_ID } from '@ai-os/shared';
+import { config } from '../config.js';
+import { auditTrail } from '../core/audit.js';
+import { recentActivity } from '../core/bus.js';
+import {
+  getApproval,
+  listApprovals,
+  resolveApproval,
+} from '../core/approvals.js';
+import { cacheStats } from '../core/cache.js';
+import { budgetStatus, costByEmployee, costHistory } from '../core/cost.js';
+import {
+  getRuntime,
+  getSettings,
+  listRuntime,
+  listSettings,
+  openOffice,
+  closeOffice,
+  updateSettings,
+} from '../core/employees.js';
+import { databaseReachable, desktopHeartbeat, systemHealth } from '../core/health.js';
+import {
+  deleteMemory,
+  editMemory,
+  exportMemories,
+  listMemories,
+  resolveMemory,
+} from '../core/memory.js';
+import {
+  createRoutine,
+  deleteRoutine,
+  listRoutines,
+  setRoutineEnabled,
+  tick,
+} from '../core/scheduler.js';
+import {
+  listSkills,
+  markInstalled,
+  proposeInstall,
+  rejectSkill,
+  rollbackSkill,
+  scanForSkills,
+} from '../core/skills.js';
+import {
+  setEmergencyStop,
+  setLowResourceMode,
+  setMemoryDisabled,
+  setOperatingMode,
+  memoryDisabled,
+} from '../core/state.js';
+import {
+  cancelTask,
+  createTask,
+  getTask,
+  listTasks,
+  reassignTask,
+  reprioritiseTask,
+} from '../core/tasks.js';
+import { history, sendToEmployee } from '../core/chat.js';
+import {
+  listConnectors,
+  setConnectorEnabled,
+  setConnectorSecret,
+} from '../connectors/registry.js';
+import { completeApprovedTask, drainQueue } from '../agents/runtime.js';
+import { requireAuth } from './auth.js';
+import { snapshot } from './snapshot.js';
+
+const priority = z.union([
+  z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5),
+]);
+
+const createTaskSchema = z.object({
+  title: z.string().min(1).max(500),
+  brief: z.string().max(8000).optional(),
+  employeeId: z.string().max(80).optional(),
+  priority: priority.optional(),
+  input: z.record(z.unknown()).optional(),
+  requiresDesktop: z.boolean().optional(),
+  runAfter: z.string().datetime().optional(),
+});
+
+const modeSchema = z.object({
+  mode: z.enum(['eco', 'balanced', 'performance', 'max_quality']),
+});
+
+const settingsSchema = z.object({
+  enabled: z.boolean().optional(),
+  paused: z.boolean().optional(),
+  permissionLevel: z.enum(['read_only', 'draft', 'act_with_approval', 'autonomous']).optional(),
+  maxTokensPerTask: z.number().int().min(256).max(128_000).optional(),
+  dailyCostCapUsd: z.number().min(0).max(100).optional(),
+  grantedConnectors: z.array(z.string().max(40)).max(40).optional(),
+});
+
+/** Kick the worker without making the request wait on the whole queue. */
+function kickWorker(): void {
+  void drainQueue().catch(() => undefined);
+}
+
+export function registerRoutes(app: FastifyInstance): void {
+  // --- public probes (no auth, no data) ------------------------------------
+  app.get('/api/health', async () => ({
+    ok: databaseReachable(),
+    simulated: config.simulated,
+    time: new Date().toISOString(),
+  }));
+
+  // --- everything below requires the access token --------------------------
+  app.register(async (api) => {
+    api.addHook('preHandler', requireAuth);
+
+    api.get('/api/snapshot', async () => snapshot());
+    api.get('/api/office', async () => ({
+      departments: DEPARTMENTS,
+      employees: EMPLOYEES,
+      settings: listSettings(),
+      runtime: listRuntime(),
+    }));
+    api.get('/api/activity', async (req) => {
+      const limit = Number((req.query as Record<string, string>)['limit'] ?? 100);
+      return recentActivity(Math.min(500, Math.max(1, limit)));
+    });
+
+    // --- employees ---------------------------------------------------------
+    api.get('/api/employees/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const employee = EMPLOYEE_BY_ID[id];
+      if (!employee) return reply.code(404).send({ error: 'unknown employee' });
+      return {
+        employee,
+        settings: getSettings(id),
+        runtime: getRuntime(id),
+        tasks: listTasks({ employeeId: id, limit: 30 }),
+        chat: history(id, 40),
+        cost: costByEmployee().find((c) => c.employeeId === id) ?? null,
+      };
+    });
+
+    api.patch('/api/employees/:id/settings', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = settingsSchema.safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      const next = updateSettings(id, parsed.data);
+      if (!next) return reply.code(404).send({ error: 'unknown employee' });
+      return next;
+    });
+
+    api.post('/api/employees/:id/chat', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z.object({ text: z.string().min(1).max(4000) }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      if (!EMPLOYEE_BY_ID[id]) return reply.code(404).send({ error: 'unknown employee' });
+      return sendToEmployee(id, parsed.data.text);
+    });
+
+    // --- tasks -------------------------------------------------------------
+    api.get('/api/tasks', async (req) => {
+      const q = req.query as Record<string, string>;
+      return listTasks({
+        status: q['status'] as never,
+        employeeId: q['employeeId'],
+        limit: q['limit'] ? Number(q['limit']) : undefined,
+      });
+    });
+
+    api.get('/api/tasks/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const task = getTask(id);
+      return task ?? reply.code(404).send({ error: 'unknown task' });
+    });
+
+    api.post('/api/tasks', async (req, reply) => {
+      const parsed = createTaskSchema.safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      const task = createTask(parsed.data);
+      kickWorker();
+      return task;
+    });
+
+    api.post('/api/tasks/:id/cancel', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const task = cancelTask(id);
+      return task ?? reply.code(404).send({ error: 'unknown task' });
+    });
+
+    api.patch('/api/tasks/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z
+        .object({ priority: priority.optional(), employeeId: z.string().max(80).optional() })
+        .safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      let task = getTask(id);
+      if (!task) return reply.code(404).send({ error: 'unknown task' });
+      if (parsed.data.priority) task = reprioritiseTask(id, parsed.data.priority as Priority);
+      if (parsed.data.employeeId) task = reassignTask(id, parsed.data.employeeId);
+      return task;
+    });
+
+    // --- approvals ---------------------------------------------------------
+    api.get('/api/approvals', async (req) => {
+      const pendingOnly = (req.query as Record<string, string>)['pending'] === '1';
+      return listApprovals(pendingOnly);
+    });
+
+    api.post('/api/approvals/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z
+        .object({
+          decision: z.enum(['approved', 'rejected']),
+          makeStandingRule: z.boolean().optional(),
+        })
+        .safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+
+      const before = getApproval(id);
+      if (!before) return reply.code(404).send({ error: 'unknown approval' });
+
+      const approval = resolveApproval(id, parsed.data.decision, parsed.data.makeStandingRule ?? false);
+
+      // Approving a skill install records it against the reviewed version.
+      if (parsed.data.decision === 'approved' && before.action.startsWith('skill.install:')) {
+        const repo = before.action.slice('skill.install:'.length);
+        const skill = listSkills().find((s) => s.repo === repo);
+        if (skill) markInstalled(skill.id, String(before.details['version'] ?? 'reviewed'));
+      }
+      // Closing the originating task once its action is authorised.
+      if (before.taskId) completeApprovedTask(before.taskId);
+      kickWorker();
+      return approval;
+    });
+
+    // --- memory ------------------------------------------------------------
+    api.get('/api/memories', async () => ({
+      disabled: memoryDisabled(),
+      memories: listMemories(),
+    }));
+
+    api.post('/api/memories/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z
+        .object({ status: z.enum(['confirmed', 'rejected', 'archived']) })
+        .safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      const mem = resolveMemory(id, parsed.data.status);
+      return mem ?? reply.code(404).send({ error: 'unknown memory' });
+    });
+
+    api.patch('/api/memories/:id', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z.object({ text: z.string().min(1).max(500) }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      const mem = editMemory(id, parsed.data.text);
+      return mem ?? reply.code(404).send({ error: 'unknown memory' });
+    });
+
+    api.delete('/api/memories/:id', async (req) => {
+      const { id } = req.params as { id: string };
+      return { deleted: deleteMemory(id) };
+    });
+
+    api.get('/api/memories/export', async () => exportMemories());
+
+    api.post('/api/memories/disable', async (req, reply) => {
+      const parsed = z.object({ disabled: z.boolean() }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      return { disabled: setMemoryDisabled(parsed.data.disabled) };
+    });
+
+    // --- cost --------------------------------------------------------------
+    api.get('/api/cost', async () => ({
+      budget: budgetStatus(),
+      byEmployee: costByEmployee(),
+      recent: costHistory(60),
+      cache: cacheStats(),
+    }));
+
+    api.post('/api/mode', async (req, reply) => {
+      const parsed = modeSchema.safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      setOperatingMode(parsed.data.mode as OperatingMode);
+      return budgetStatus();
+    });
+
+    // --- connectors --------------------------------------------------------
+    api.get('/api/connectors', async () => listConnectors());
+
+    api.post('/api/connectors/:id/secret', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z.object({ secret: z.string().min(8).max(8000) }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      const info = setConnectorSecret(id, parsed.data.secret);
+      return info ?? reply.code(404).send({ error: 'unknown connector' });
+    });
+
+    api.post('/api/connectors/:id/enabled', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z.object({ enabled: z.boolean() }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      const info = setConnectorEnabled(id, parsed.data.enabled);
+      return info ?? reply.code(404).send({ error: 'unknown connector' });
+    });
+
+    // --- skills ------------------------------------------------------------
+    api.get('/api/skills', async () => listSkills());
+    api.post('/api/skills/scan', async (req) => {
+      const parsed = z.object({ query: z.string().max(200).optional() }).safeParse(req.body ?? {});
+      return scanForSkills(parsed.success ? parsed.data.query : undefined);
+    });
+    api.post('/api/skills/:id/propose', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const skill = proposeInstall(id);
+      return skill ?? reply.code(404).send({ error: 'unknown skill' });
+    });
+    api.post('/api/skills/:id/reject', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const skill = rejectSkill(id);
+      return skill ?? reply.code(404).send({ error: 'unknown skill' });
+    });
+    api.post('/api/skills/:id/rollback', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const skill = rollbackSkill(id);
+      return skill ?? reply.code(404).send({ error: 'unknown skill' });
+    });
+
+    // --- routines ----------------------------------------------------------
+    api.get('/api/routines', async () => listRoutines());
+    api.post('/api/routines', async (req, reply) => {
+      const parsed = z
+        .object({
+          employeeId: z.string().max(80),
+          title: z.string().min(1).max(300),
+          brief: z.string().max(4000).optional(),
+          intervalMins: z.number().int().min(5).max(43_200),
+        })
+        .safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      if (!EMPLOYEE_BY_ID[parsed.data.employeeId]) {
+        return reply.code(400).send({ error: 'unknown employee' });
+      }
+      return createRoutine(parsed.data);
+    });
+    api.post('/api/routines/:id/enabled', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z.object({ enabled: z.boolean() }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      setRoutineEnabled(id, parsed.data.enabled);
+      return { ok: true };
+    });
+    api.delete('/api/routines/:id', async (req) => {
+      const { id } = req.params as { id: string };
+      return { deleted: deleteRoutine(id) };
+    });
+
+    // --- mission control ---------------------------------------------------
+    api.get('/api/control', async () => ({
+      health: systemHealth(),
+      budget: budgetStatus(),
+      routines: listRoutines(),
+      audit: auditTrail(80),
+    }));
+
+    api.post('/api/control/emergency-stop', async (req, reply) => {
+      const parsed = z.object({ stopped: z.boolean() }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      setEmergencyStop(parsed.data.stopped);
+      if (parsed.data.stopped) closeOffice();
+      else {
+        openOffice();
+        kickWorker();
+      }
+      return systemHealth();
+    });
+
+    api.post('/api/control/low-resource', async (req, reply) => {
+      const parsed = z.object({ on: z.boolean() }).safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      setLowResourceMode(parsed.data.on);
+      return systemHealth();
+    });
+
+    api.post('/api/control/tick', async () => {
+      const created = tick();
+      kickWorker();
+      return { queued: created.length };
+    });
+
+    /**
+     * The desktop host checks in here over an authenticated outbound call.
+     * The cloud never dials into the desktop.
+     */
+    api.post('/api/control/desktop-heartbeat', async () => {
+      desktopHeartbeat();
+      return systemHealth();
+    });
+
+    api.get('/api/audit', async (req) => {
+      const limit = Number((req.query as Record<string, string>)['limit'] ?? 100);
+      return auditTrail(Math.min(500, Math.max(1, limit)));
+    });
+  });
+}

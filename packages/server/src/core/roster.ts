@@ -1,5 +1,5 @@
-import type { DepartmentId, Employee, ModelTier, PermissionLevel } from '@ai-os/shared';
-import { DEPARTMENT_BY_ID, EMPLOYEES } from '@ai-os/shared';
+import type { Department, DepartmentId, Employee, ModelTier, PermissionLevel } from '@ai-os/shared';
+import { DEPARTMENTS, DEPARTMENT_BY_ID, EMPLOYEES } from '@ai-os/shared';
 import { getDb, nowIso, parseJson } from '../db/index.js';
 import { id as newId } from './ids.js';
 import { audit } from './audit.js';
@@ -22,9 +22,88 @@ function loadCustom(): Employee[] {
     .filter((e): e is Employee => e !== null);
 }
 
+interface DeskOverride {
+  x: number;
+  y: number;
+  department: DepartmentId;
+}
+
+function loadOverrides(): Map<string, DeskOverride> {
+  const rows = getDb()
+    .prepare(`SELECT employee_id, x, y, department FROM desk_overrides`)
+    .all() as Array<Record<string, unknown>>;
+  return new Map(
+    rows.map((r) => [
+      r['employee_id'] as string,
+      {
+        x: r['x'] as number,
+        y: r['y'] as number,
+        department: r['department'] as DepartmentId,
+      },
+    ]),
+  );
+}
+
 export function roster(): Employee[] {
-  cache ??= [...EMPLOYEES, ...loadCustom()];
+  if (cache) return cache;
+  const base = [...EMPLOYEES, ...loadCustom()];
+  const moved = loadOverrides();
+  cache = base.map((e) => {
+    const o = moved.get(e.id);
+    return o ? { ...e, desk: { x: o.x, y: o.y }, department: o.department } : e;
+  });
   return cache;
+}
+
+/** The room a point falls in, or null when it is in the corridor. */
+export function roomAt(x: number, y: number): Department | null {
+  return (
+    DEPARTMENTS.find(
+      (d) => x >= d.room.x && x <= d.room.x + d.room.w && y >= d.room.y && y <= d.room.y + d.room.h,
+    ) ?? null
+  );
+}
+
+/**
+ * Move an employee's workstation. The drop point decides the room; the desk is
+ * then clamped inside its walls so a character can never end up outside one,
+ * and the move is persisted so it survives a restart.
+ */
+export function moveEmployee(employeeId: string, x: number, y: number): Employee {
+  const employee = employeeById(employeeId);
+  if (!employee) throw new Error('unknown employee');
+
+  const room = roomAt(x, y) ?? DEPARTMENT_BY_ID[employee.department];
+  if (!room) throw new Error('no room at that position');
+
+  const inset = 46;
+  const clamped = {
+    x: Math.round(Math.min(Math.max(x, room.room.x + inset), room.room.x + room.room.w - inset)),
+    y: Math.round(
+      Math.min(Math.max(y, room.room.y + 70), room.room.y + room.room.h - 50),
+    ),
+  };
+
+  getDb()
+    .prepare(
+      `INSERT INTO desk_overrides(employee_id, x, y, department, updated_at)
+       VALUES(@id, @x, @y, @department, @at)
+       ON CONFLICT(employee_id) DO UPDATE SET
+         x = excluded.x, y = excluded.y,
+         department = excluded.department, updated_at = excluded.updated_at`,
+    )
+    .run({ id: employeeId, x: clamped.x, y: clamped.y, department: room.id, at: nowIso() });
+
+  invalidateRoster();
+  audit('ceo', 'employee.moved', `${employeeId} -> ${room.id}`);
+  return employeeById(employeeId)!;
+}
+
+/** Undo every move and put the office back to its designed layout. */
+export function resetDesks(): void {
+  getDb().prepare(`DELETE FROM desk_overrides`).run();
+  invalidateRoster();
+  audit('ceo', 'employee.desks_reset', null);
 }
 
 export function employeeById(employeeId: string): Employee | undefined {

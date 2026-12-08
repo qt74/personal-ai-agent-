@@ -201,6 +201,20 @@ export function setState(
   return runtime;
 }
 
+/**
+ * Re-seat an employee after their desk has moved. The state is unchanged —
+ * only where the character stands.
+ */
+export function refreshPosition(employeeId: string): void {
+  const runtime = getRuntime(employeeId);
+  if (!runtime) return;
+  setState(employeeId, runtime.state, runtime.statusLine, runtime.currentTaskId, {
+    progress: runtime.progress,
+    activeTool: runtime.activeTool,
+    error: runtime.lastError,
+  });
+}
+
 export function setProgress(employeeId: string, progress: number): void {
   getDb()
     .prepare(`UPDATE employee_runtime SET progress = ? WHERE employee_id = ?`)

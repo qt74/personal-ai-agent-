@@ -19,6 +19,7 @@ import {
   listSettings,
   openOffice,
   closeOffice,
+  refreshPosition,
   seedEmployees,
   updateSettings,
 } from '../core/employees.js';
@@ -52,7 +53,14 @@ import {
   setOperatingMode,
   memoryDisabled,
 } from '../core/state.js';
-import { archiveEmployee, createEmployee, employeeById, roster } from '../core/roster.js';
+import {
+  archiveEmployee,
+  createEmployee,
+  employeeById,
+  moveEmployee,
+  resetDesks,
+  roster,
+} from '../core/roster.js';
 import {
   cancelTask,
   createTask,
@@ -204,6 +212,35 @@ export function registerRoutes(app: FastifyInstance): void {
       openOffice();
       publishSnapshot();
       return reply.code(201).send(employee);
+    });
+
+    /**
+     * Move a workstation. The drop point decides the room, so dragging someone
+     * into another department reassigns them to it.
+     */
+    api.patch('/api/employees/:id/desk', async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const parsed = z
+        .object({ x: z.number().finite(), y: z.number().finite() })
+        .safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
+      if (!employeeById(id)) return reply.code(404).send({ error: 'unknown employee' });
+      try {
+        const moved = moveEmployee(id, parsed.data.x, parsed.data.y);
+        refreshPosition(id);
+        publishSnapshot();
+        return moved;
+      } catch (err) {
+        return reply.code(400).send({ error: err instanceof Error ? err.message : 'cannot move' });
+      }
+    });
+
+    /** Put every desk back where the office layout puts it. */
+    api.post('/api/employees/desks/reset', async () => {
+      resetDesks();
+      for (const e of roster()) refreshPosition(e.id);
+      publishSnapshot();
+      return { reset: true };
     });
 
     /** Retire a runtime-created employee. Built-in staff are disabled, not removed. */

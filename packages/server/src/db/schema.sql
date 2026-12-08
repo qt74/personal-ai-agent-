@@ -228,3 +228,13 @@ CREATE TABLE IF NOT EXISTS custom_employees (
   created_at  TEXT NOT NULL,
   archived    INTEGER NOT NULL DEFAULT 0
 );
+
+-- Where the CEO has moved someone. Built-in and runtime employees alike keep
+-- their own desk position here, so a move survives a restart.
+CREATE TABLE IF NOT EXISTS desk_overrides (
+  employee_id TEXT PRIMARY KEY,
+  x           REAL NOT NULL,
+  y           REAL NOT NULL,
+  department  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);

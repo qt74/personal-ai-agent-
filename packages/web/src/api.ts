@@ -101,6 +101,12 @@ export const api = {
     maxTokensPerTask: number;
     dailyCostCapUsd: number;
   }) => post<Employee>('/api/employees', body),
+  moveEmployee: (id: string, x: number, y: number) =>
+    request<Employee>(`/api/employees/${id}/desk`, {
+      method: 'PATCH',
+      body: JSON.stringify({ x, y }),
+    }),
+  resetDesks: () => post<{ reset: boolean }>('/api/employees/desks/reset'),
   deleteEmployee: (id: string) =>
     request<{ removed: boolean }>(`/api/employees/${id}`, { method: 'DELETE' }),
 

@@ -57,6 +57,12 @@ export const UI = {
   activity: bi('Live activity', 'النشاط المباشر'),
   noActivity: bi('The office is quiet.', 'المكتب هادئ.', 'المكتب ساكت.'),
   employees: bi('Employees', 'الموظفون'),
+  dragHint: bi(
+    'Drag anyone to another desk or another room to move them.',
+    'اسحب أي موظف إلى مكتب آخر أو غرفة أخرى لنقله.',
+  ),
+  resetDesks: bi('Reset layout', 'إعادة التوزيع'),
+  movedTo: bi('Moved to', 'نُقل إلى'),
   hire: bi('Create a specialist', 'أنشئ متخصصاً'),
   hireHint: bi(
     'A new employee is a role on the same infrastructure — it costs nothing until you give it work.',

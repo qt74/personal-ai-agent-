@@ -216,7 +216,43 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .low-resource .glow,
 .low-resource .scan,
 .low-resource .alert,
-.low-resource .thought { animation: none !important; transition: none !important; }
+.low-resource .thought,
+.low-resource .head,
+.low-resource .eyes { animation: none !important; transition: none !important; }
+
+/* ---------- ambient life ----------
+   Idle characters breathe, blink and occasionally shift in their seat. This
+   is presence, never progress: no idle animation implies that work is being
+   done, and low-resource mode freezes all of it. */
+@keyframes blink      { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.1); } }
+@keyframes seat-shift { 0%, 88%, 100% { transform: translateX(0) rotate(0deg); }
+                        92% { transform: translateX(1.2px) rotate(1.2deg); }
+                        96% { transform: translateX(-0.8px) rotate(-0.8deg); } }
+@keyframes glance     { 0%, 70%, 100% { transform: translateX(0); }
+                        78% { transform: translateX(1.4px); }
+                        88% { transform: translateX(-1.4px); } }
+
+.eyes { transform-origin: center; transform-box: fill-box; }
+.worker .eyes { animation: blink 7s ease-in-out infinite; }
+.st-idle .body    { animation: idle-breathe 4.5s ease-in-out infinite,
+                               seat-shift 13s ease-in-out infinite; }
+.st-idle .head    { animation: glance 11s ease-in-out infinite; }
+.st-scheduled .body { animation: idle-breathe 5.5s ease-in-out infinite; }
+
+/* Stagger, so twenty people never breathe in lockstep. */
+.worker:nth-child(3n)   .body, .worker:nth-child(3n)   .head,
+.worker:nth-child(3n)   .eyes { animation-delay: -1.7s; }
+.worker:nth-child(3n+1) .body, .worker:nth-child(3n+1) .head,
+.worker:nth-child(3n+1) .eyes { animation-delay: -3.4s; }
+.worker:nth-child(4n)   .eyes { animation-delay: -5.1s; }
+
+/* ---------- moving someone ---------- */
+.office.dragging { cursor: grabbing; }
+.worker { touch-action: none; }
+.worker.dragging { cursor: grabbing; }
+.worker.dragging .body, .worker.dragging .head, .worker.dragging .eyes { animation: none; }
+.worker.dragging .desk, .worker.dragging .desk-screen, .worker.dragging .glow { opacity: 0.25; }
+.room-floor.drop-target { stroke: var(--gold); stroke-width: 2; fill: #1a2130; }
 
 .progress-track { fill: #0d1118; }
 .progress-fill { fill: var(--blue); transition: width 0.4s ease; }
@@ -342,4 +378,16 @@ tr:last-child td { border-bottom: none; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+/* Portrait artwork for the founding roster. Employees hired at runtime have
+   no portrait and keep the status dot, so nothing is ever a stand-in. */
+.emp-portrait {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: #141a26;
 }

@@ -18,6 +18,7 @@ import { api } from '../api.js';
 import { useLocale, useStore } from '../store.js';
 import { dateTime, num, qar } from '../format.js';
 import { stateColor } from './Character.js';
+import { avatarUrl } from '../avatars.js';
 
 const PERMISSIONS: PermissionLevel[] = ['read_only', 'draft', 'act_with_approval', 'autonomous'];
 const PERMISSION_LABEL: Record<PermissionLevel, { en: string; ar: string }> = {
@@ -53,6 +54,7 @@ export function EmployeePanel({ employeeId, onClose, onOpenTask }: Props): JSX.E
     (x) => x.employeeId === employeeId,
   );
   const runtime = snapshot?.runtime.find((x) => x.employeeId === employeeId);
+  const portrait = avatarUrl(employeeId);
   const tasks: Task[] = (snapshot?.tasks ?? []).filter((x) => x.employeeId === employeeId);
   const current = tasks.find((x) => x.id === runtime?.currentTaskId) ?? null;
 
@@ -126,7 +128,11 @@ export function EmployeePanel({ employeeId, onClose, onOpenTask }: Props): JSX.E
       <div className="scrim" onClick={onClose} />
       <aside className="drawer" role="dialog" aria-label={s(employee.name)}>
         <header>
-          <span className="emp-dot" style={{ background: stateColor(state), marginTop: 8 }} />
+          {portrait ? (
+            <img className="emp-portrait" src={portrait} alt="" width={44} height={44} />
+          ) : (
+            <span className="emp-dot" style={{ background: stateColor(state), marginTop: 8 }} />
+          )}
           <div style={{ flex: 1 }}>
             <h2>{s(employee.name)}</h2>
             <div className="small muted">

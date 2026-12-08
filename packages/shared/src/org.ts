@@ -265,7 +265,7 @@ const SEEDS: EmployeeSeed[] = [
   {
     id: 'business-manager',
     slot: 0,
-    name: { en: 'Hana', ar: 'هناء' },
+    name: { en: 'Al Maha', ar: 'المها' },
     role: { en: 'Business Manager', ar: 'مديرة الأعمال' },
     department: 'business',
     avatar: { skin: '#e3ae84', hair: '#2a1a14', outfit: '#6d2f1c', accent: '#e2683f' },
@@ -331,7 +331,7 @@ const SEEDS: EmployeeSeed[] = [
   {
     id: 'creative-director',
     slot: 0,
-    name: { en: 'Layla', ar: 'ليلى' },
+    name: { en: 'Haya', ar: 'هيا' },
     role: { en: 'Creative Director', ar: 'المديرة الإبداعية' },
     department: 'creative',
     avatar: { skin: '#f2c49e', hair: '#5a1f3a', outfit: '#7a2152', accent: '#d9519b' },
@@ -529,7 +529,7 @@ const SEEDS: EmployeeSeed[] = [
   {
     id: 'qa-manager',
     slot: 0,
-    name: { en: 'Huda', ar: 'هدى' },
+    name: { en: 'Fajr', ar: 'فجر' },
     role: { en: 'Quality Assurance Manager', ar: 'مديرة ضمان الجودة' },
     department: 'mission-control',
     avatar: { skin: '#eab891', hair: '#201a22', outfit: '#1e4470', accent: '#58a6ff' },

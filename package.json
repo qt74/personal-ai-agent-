@@ -1,0 +1,30 @@
+{
+  "name": "personal-ai-os",
+  "version": "0.1.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test --test-force-exit test/*.test.js",
+    "start": "node src/server.js",
+    "agent": "node desktop-agent/agent.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@electric-sql/pglite": "^0.6.2",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.8",
+    "googleapis": "^191.0.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -20,7 +20,7 @@ This is the right choice today, because the security program in
 built yet**. One bearer token is enough protection for a private network. It is
 not enough for the open internet.
 
-**On the server (a VPS, or any always-on Linux machine):**
+### On your own Mac or Linux machine
 
 ```bash
 git clone <this repo> && cd personal-ai-agent-
@@ -46,6 +46,38 @@ sudo tailscale serve --bg 8787  # HTTPS in front of the office, tailnet only
 
 **Your phone must be signed in to the same Tailscale account as this machine.**
 A tailnet with only the phone in it has nothing to connect to.
+
+On macOS you need Docker Desktop running first, and Tailscale installed from
+the Mac App Store or tailscale.com — open it once so it registers. The script
+finds its CLI inside the app bundle; there is no `tailscale` on your PATH by
+default, which is why the plain Linux instructions do not work there.
+
+### On Windows
+
+There is no bootstrap script for Windows. Install Docker Desktop with the WSL2
+backend and Tailscale for Windows, then from the repository folder:
+
+```powershell
+copy .env.example .env
+docker compose up -d --build
+& "C:\Program Files\Tailscale\tailscale.exe" up
+& "C:\Program Files\Tailscale\tailscale.exe" serve --bg 8787
+& "C:\Program Files\Tailscale\tailscale.exe" status
+docker compose exec ai-os cat /data/access-token
+```
+
+Run the Tailscale commands from an Administrator PowerShell.
+
+### A laptop is not a server
+
+On your own machine the office runs only while it is awake. When it sleeps the
+scheduler stops, queued work waits, and the phone shows the last state it had
+— nothing is lost, but nothing moves either. On macOS, `caffeinate -is` in its
+own terminal window keeps it running; closing the lid will still suspend it
+unless the machine is on power with that setting changed.
+
+If you later want it running whether your laptop is on or not, the same script
+works unchanged on a cheap always-on Linux VPS.
 
 **On the phone:** install Tailscale from the App Store, sign in to the same
 account, open that URL in Safari, then **Share → Add to Home Screen**. It

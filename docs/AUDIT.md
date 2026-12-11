@@ -233,3 +233,24 @@ Phases 8 and 9 contain the two items I want to flag now rather than at the end:
 - [x] Static assets, including the new portraits, serve correctly
 - [x] Backup and rollback procedure written and reproducible
 - [x] Automated tests — delivered in Phase 2 (`npm run ci`)
+
+## Rotating the master token
+
+The master token is minted into `data/access-token` on first run and is the
+only credential that can sign a new device in. It can now be replaced without
+rebuilding anything:
+
+```
+curl -s -X POST https://<your-host>/api/master-token/rotate \
+  -H "Authorization: Bearer $OLD_TOKEN"
+```
+
+The response carries the new token exactly once, plus the number of device
+sessions that were signed out — all of them, since the point of rotating is
+that the old secret is no longer trusted. The old token stops working on the
+next request, not the next restart. `GET /api/master-token` reports whether
+rotation is possible: it is refused with 409 when `AI_OS_ACCESS_TOKEN` pins the
+value in the environment, because the file is not the source of truth then.
+
+A device session cannot rotate (403). That is deliberate: a phone can be
+revoked from the office, but it must not be able to lock the CEO out of it.

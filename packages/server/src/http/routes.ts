@@ -82,6 +82,8 @@ import {
   listSessions,
   revokeOtherSessions,
   revokeSession,
+  rotateMasterToken,
+  rotationAvailable,
 } from '../core/sessions.js';
 
 /**
@@ -186,6 +188,28 @@ export function registerRoutes(app: FastifyInstance): void {
       const revoked = revokeOtherSessions(keep);
       publishSnapshot();
       return { revoked };
+    });
+
+    // Replacing the bootstrap credential. Only the master token itself can do
+    // this: a signed-in phone can be revoked, but it must not be able to lock
+    // the CEO out of their own office. Every device is signed out, because the
+    // point of rotating is that the old secret is no longer trusted.
+    api.get('/api/master-token', async () => ({ rotatable: rotationAvailable() }));
+
+    api.post('/api/master-token/rotate', async (req, reply) => {
+      const caller = callerOf(req);
+      if (caller.kind === 'session') {
+        return reply
+          .code(403)
+          .send({ error: 'rotation requires the master token, not a device session' });
+      }
+      const result = rotateMasterToken();
+      if (!result.ok) return reply.code(409).send({ error: result.reason });
+      const revoked = revokeOtherSessions('');
+      publishSnapshot();
+      // The token is returned exactly once. Nothing stores it where this API
+      // can read it back.
+      return { token: result.token, revokedSessions: revoked };
     });
 
     api.get('/api/snapshot', async () => snapshot());

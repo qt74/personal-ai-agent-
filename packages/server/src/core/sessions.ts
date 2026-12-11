@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { getDb, nowIso } from '../db/index.js';
 import { audit } from './audit.js';
 import { config } from '../config.js';
@@ -175,10 +175,5 @@ export function revokeOtherSessions(keepId: string): number {
   return res.changes;
 }
 
-/** Constant-time compare against the master token. */
-export function isMasterToken(given: string): boolean {
-  const a = Buffer.from(given);
-  const b = Buffer.from(config.accessToken);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
+// The master token lives in its own module so it can be rotated at runtime.
+export { isMasterToken, masterToken, rotateMasterToken, rotationAvailable } from './mastertoken.js';

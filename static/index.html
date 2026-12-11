@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal AI OS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🤖 <span data-i18n="title">Personal AI OS</span></h1>
+  <div class="head-actions">
+    <span id="provider" class="badge"></span>
+    <label class="eco"><input type="checkbox" id="eco"> ECO</label>
+    <button id="lang">العربية</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2 data-i18n="agents">Agents</h2>
+    <div id="agents" class="grid"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="newTask">New task</h2>
+    <form id="task-form">
+      <input id="t-title" required data-i18n-ph="taskTitle" placeholder="Task title">
+      <div class="row">
+        <select id="t-agent"></select>
+        <select id="t-mode">
+          <option>CONSULT</option><option>REVIEW</option>
+          <option>IMPROVE</option><option>EXECUTE</option>
+        </select>
+      </div>
+      <textarea id="t-prompt" required rows="3" data-i18n-ph="taskPrompt" placeholder="What should the agent do?"></textarea>
+      <label><input type="checkbox" id="t-approval">
+        <span data-i18n="needsApproval">Requires my approval before running</span></label>
+      <button type="submit" data-i18n="create">Create task</button>
+    </form>
+  </section>
+
+  <section>
+    <h2 data-i18n="approvals">Approvals queue</h2>
+    <div id="approvals"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="tasks">Tasks</h2>
+    <div id="tasks"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="memory">Memory</h2>
+    <form id="memory-form" class="row">
+      <input id="m-key" required data-i18n-ph="memKey" placeholder="key">
+      <input id="m-value" required data-i18n-ph="memValue" placeholder="value">
+      <button type="submit" data-i18n="save">Save</button>
+    </form>
+    <div id="memory"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="costs">Costs</h2>
+    <div id="costs"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="audit">Audit log</h2>
+    <div id="audit" class="log"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

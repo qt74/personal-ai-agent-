@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+       background: #0f1220; color: #eef0ff; }
+header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+         justify-content: space-between; padding: 1rem; position: sticky; top: 0;
+         background: #171b31; border-bottom: 1px solid #2a3054; }
+h1 { font-size: 1.25rem; margin: 0; }
+h2 { font-size: 1rem; margin: 0 0 .6rem; color: #aab3ff; }
+main { max-width: 860px; margin: 0 auto; padding: 1rem; display: grid; gap: 1.2rem; }
+section { background: #171b31; border: 1px solid #2a3054; border-radius: 14px; padding: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .7rem; }
+.card { background: #1f2442; border-radius: 12px; padding: .8rem; }
+.card b { display: block; margin-bottom: .25rem; }
+.card small, .muted { color: #9aa3c7; }
+.badge { background: #2a3054; border-radius: 999px; padding: .2rem .6rem; font-size: .8rem; }
+.status-idle { color: #8be28b; } .status-working { color: #ffd166; }
+.status-waiting_approval { color: #ff9f9f; }
+form { display: grid; gap: .6rem; }
+.row { display: flex; gap: .6rem; flex-wrap: wrap; }
+.row > * { flex: 1; min-width: 120px; }
+input, select, textarea, button { font: inherit; border-radius: 10px; padding: .6rem .7rem;
+  border: 1px solid #2a3054; background: #10142a; color: inherit; }
+button { background: #4c5bff; border: 0; color: #fff; cursor: pointer; font-weight: 600; }
+button.secondary { background: #2a3054; } button.danger { background: #8a2b3a; }
+.task { border-top: 1px solid #2a3054; padding: .7rem 0; }
+.task pre { white-space: pre-wrap; background: #10142a; padding: .7rem; border-radius: 10px;
+            font-size: .85rem; overflow-x: auto; }
+.task .actions { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
+.log { font-size: .82rem; display: grid; gap: .3rem; max-height: 260px; overflow: auto; }
+.head-actions { display: flex; gap: .6rem; align-items: center; }
+.eco { display: flex; gap: .3rem; align-items: center; }
+[dir="rtl"] body { text-align: right; }

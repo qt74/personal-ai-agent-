@@ -1,33 +1,71 @@
-# Architecture — MVP v0.1
+# Architecture
 
-Single Python file (`app.py`, standard library only) + static dashboard.
-SQLite (`personal_ai_os.db`) is the only state. No build step, no pip deps,
-so it runs the same on a laptop (Docker Desktop/WSL2), a small VPS, or any
-container host.
+## Shape
 
-## Components
+One Python file (`app.py`), the standard library only, SQLite for storage, and
+a static dashboard served from `static/`. No build step, no dependencies, no
+monthly bill. That is a deliberate trade: the plan's budget is $50 and the main
+real cost is model tokens, so the software itself must cost nothing to run.
 
-- **Store** — SQLite tables: `agents`, `tasks`, `memory`, `costs`, `audit`,
-  `settings`. Agent status is computed from task states, so the dashboard
-  shows real status only.
-- **Providers** — `DemoProvider` (no key; clearly labelled template, never
-  fakes model work), `AnthropicProvider`, `OpenAIProvider`. Keys come from
-  environment variables only and are never written to the DB or logs.
-  ECO mode caps `max_tokens` (512 vs 2048).
-- **Approval gate** — tasks with `requires_approval=1` can only run from
-  status `approved`; `POST /api/tasks/{id}/run` returns `409` otherwise.
-  This is the enforcement point for "ask before spending/publishing/sending".
-- **HTTP API** — JSON under `/api/*`; optional `APP_TOKEN` auth
-  (`X-App-Token` header). Static dashboard served from `static/`.
+```
+browser (PWA, ar/en, RTL)
+   |  fetch /api/*            X-App-Token
+   v
+ThreadingHTTPServer  ->  Handler  ->  Store (SQLite)
+                                        |
+                                        +-> provider: demo | anthropic | openai
+```
 
-## Security notes
+## Data model
 
-- Binds to `127.0.0.1` by default. Before exposing (Tailscale, LAN, cloud),
-  set `APP_TOKEN` and keep the port private where possible.
-- No credentials in memory, code or DB. `.env` is git-ignored.
-- Every state change writes an audit row.
+| Table | Holds |
+|-------|-------|
+| `agents` | the 10 employees: names (en/ar), role, `active`, `permissions` |
+| `tasks` | title, employee, mode, prompt, `requires_approval`, status, result, `project_id` |
+| `projects` | the things that can earn money |
+| `ledger` | `kind` (revenue/expense) × `state` (realized/projected), amount in QAR, optional project |
+| `costs` | per-run provider, model, tokens, estimated USD |
+| `memory` | editable key/value, injected into every system prompt |
+| `audit` | every creation, approval, run, setting and money change |
+| `settings` | operating mode, emergency stop, caps, capital, FX rate |
 
-## Deliberately not in v0.1
+## The three rules the code enforces
 
-Email/calendar integrations, scheduling/briefings, multi-agent chaining,
-voice, virtual-office 3D, multi-user auth. See ROADMAP.md.
+**1. Nothing consequential happens without the owner.**
+`Store._gate_run` is the single place a run can be refused, and it checks, in
+order: emergency stop → manual mode → `EXECUTE` always needs approval → the
+task's own approval flag → spend caps. `create_task` forces the approval flag
+on for any `EXECUTE` task even when the caller passes `requires_approval:
+false`, so the gate cannot be dodged at creation time.
+
+**2. An employee cannot grow its own powers.**
+`EMPLOYEE_PERMISSIONS` and `OWNER_ONLY_POWERS` are disjoint by construction and
+`set_agent_permissions` rejects anything outside the first list. The operating
+mode, the emergency stop and the caps are deliberately absent from
+`WRITABLE_SETTINGS`, and no code path from a task's text reaches any setter. A
+model's reply is stored as a string and rendered; it is never interpreted.
+
+**3. A riyal is counted exactly once.**
+Revenue carries a `project_id`, never an `agent_id`. The employee page shows
+the projects an employee worked on and that project's revenue, labelled as the
+project's, not theirs — so two employees on one project both surface the same
+figure without the company total moving. AI spend is summed from `costs` into
+one line (`realized.ai_cost_qar`) and is not expected in the ledger too.
+Projected money lives in its own branch of the summary and is never added to a
+realized total.
+
+## Deliberate limits
+
+- **Local-first.** Binds to `127.0.0.1` by default. Continuous operation needs
+  a machine that stays on; close the laptop and the company sleeps. A cloud
+  server would be a recurring cost, which the budget does not yet carry.
+- **The summary is computed, not generated.** `daily_summary` reads the
+  database and formats it. No model is involved, so it cannot hallucinate a
+  number, and an empty database says "no data" rather than showing a zero that
+  looks like a result.
+- **Cost estimates are estimates.** `PRICE_PER_1K_TOKENS_USD` is a single
+  blended rate, not real per-model input/output pricing. Token counts are exact
+  (they come from the provider), so the token caps are the reliable brake.
+- **Dollar caps are checked before a run, not during.** A single very large run
+  can cross a cap; the next one is refused. The ECO setting bounds each run's
+  output to keep that overshoot small.

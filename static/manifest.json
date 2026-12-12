@@ -1,0 +1,16 @@
+{
+  "name": "Personal AI OS",
+  "short_name": "AI OS",
+  "description": "Private AI company dashboard: employees, approvals, money and audit.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1220",
+  "theme_color": "#0f1220",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

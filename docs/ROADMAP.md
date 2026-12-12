@@ -1,27 +1,35 @@
 # Roadmap
 
-## v0.1 (this MVP)
-Agents, tasks + approval gate, editable memory, cost + audit logs, ECO mode,
-EN/AR dashboard, demo/Anthropic/OpenAI providers, Docker.
+## Done — v0.2
 
-## v0.2 — daily usefulness
-- Morning/evening briefings (scheduled job + summary task)
-- Gmail + Google Calendar read-only integrations (summaries, prep)
-- Task scheduling (run at a time / recurring)
-- Per-agent model choice and monthly cost cap with alerts
+- 10 employees with explicit permissions, activate/deactivate, employee file page
+- Three operating modes + emergency stop
+- Daily/monthly caps on dollars **and** tokens, enforced by refusing runs
+- Projects, and a ledger that keeps realized and projected apart
+- Financial strip, 2D office floor, approvals queue, cost meters
+- In-app voice: spoken daily summary + a small confirmed command set
+- PWA (installable, offline shell), daily SQLite backups
+- 37 tests, including prompt-injection and no-double-counting
 
-## v0.3 — departments
-- More agents (email, creative, finance, QA, security) with own prompts
-- Agent-to-agent handoffs with CEO approval between steps
-- File/image inputs; content-factory pipeline for Elegant Baby
+## Next — only once the plan's gating questions are answered
 
-## v0.4 — always-on
-- Decide hosting: local Docker + Tailscale vs small cloud host
-  (privacy/cost trade-off; approval-waiting tasks must survive restarts)
-- PWA install on iPhone home screen, push notifications for approvals
-- Virtual office view driven by real agent/task status
+These are blocked on facts, not on code (`docs/PLAN-AR.md` §13): age/eligibility,
+licensing status, and how money can actually be received.
 
-## Rules that never change
-- Approvals before sending, spending or publishing.
-- No credentials in memory or code. Costs always visible.
-- Real status only — never simulated work.
+1. **Weekly report** with charts, on top of the data the ledger already holds.
+2. **n8n handoff** — export an approved task as a workflow the owner runs.
+3. **Client pipeline** — the 30-prospect list and conversation log as first
+   class records instead of memory entries.
+
+## Deferred, with reasons
+
+- **3D office (React Three Fiber).** Costs a week of build and adds nothing to
+  revenue in month one. The 2D floor ships the same information now. Revisit
+  after the first realized riyal.
+- **Next.js / Supabase rewrite.** The current stack costs nothing and has no
+  dependencies to break. Revisit when something actually needs server-side
+  rendering or multi-user access.
+- **Outbound phone calls.** Needs a telephony number: a recurring monthly cost
+  plus identity verification and telecoms rules. In-app voice covers the need
+  at zero cost until there is income.
+- **Per-model exact pricing.** Useful, but the token caps already bound spend.

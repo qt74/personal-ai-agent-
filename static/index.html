@@ -1,29 +1,72 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
 <title>Personal AI OS</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>🤖 <span data-i18n="title">Personal AI OS</span></h1>
+  <h1>🏢 <span data-i18n="title">نظام الشركة الرقمية</span></h1>
   <div class="head-actions">
     <span id="provider" class="badge"></span>
+    <select id="op-mode" title="Operating mode">
+      <option value="manual" data-i18n="modeManual">يدوي</option>
+      <option value="semi" data-i18n="modeSemi">شبه تلقائي</option>
+      <option value="autonomous_limited" data-i18n="modeAuto">مستقل محدود</option>
+    </select>
     <label class="eco"><input type="checkbox" id="eco"> ECO</label>
-    <button id="lang">العربية</button>
+    <button id="stop" class="danger" data-i18n="stopBtn">إيقاف طارئ</button>
+    <button id="lang" class="secondary">English</button>
   </div>
 </header>
 
+<div id="stop-banner" class="banner hidden" data-i18n="stopOn">
+  الإيقاف الطارئ مُفعَّل — لا شيء يعمل حتى تحرّره.
+</div>
+
 <main>
-  <section>
-    <h2 data-i18n="agents">Agents</h2>
-    <div id="agents" class="grid"></div>
+  <!-- money first: it is the only score that matters -->
+  <section id="finance-section">
+    <h2 data-i18n="finance">المال</h2>
+    <div id="finance" class="stats"></div>
+    <div id="projected" class="note"></div>
+    <div id="caps"></div>
   </section>
 
   <section>
-    <h2 data-i18n="newTask">New task</h2>
+    <h2 data-i18n="office">المكتب</h2>
+    <p class="muted small" data-i18n="officeHint">اضغط على أي موظف لعرض ملفه.</p>
+    <div id="office" class="office"></div>
+  </section>
+
+  <section id="employee-section" class="hidden">
+    <h2><span data-i18n="employee">ملف الموظف</span>
+      <button id="close-employee" class="secondary small-btn" data-i18n="close">إغلاق</button></h2>
+    <div id="employee"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="approvals">طابور الموافقات</h2>
+    <div id="approvals"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="projects">المشاريع</h2>
+    <form id="project-form" class="row">
+      <input id="p-name" required data-i18n-ph="projName" placeholder="Project name">
+      <input id="p-name-ar" data-i18n-ph="projNameAr" placeholder="الاسم بالعربية">
+      <button type="submit" data-i18n="add">إضافة</button>
+    </form>
+    <div id="projects" class="grid"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="newTask">مهمة جديدة</h2>
     <form id="task-form">
       <input id="t-title" required data-i18n-ph="taskTitle" placeholder="Task title">
       <div class="row">
@@ -32,41 +75,75 @@
           <option>CONSULT</option><option>REVIEW</option>
           <option>IMPROVE</option><option>EXECUTE</option>
         </select>
+        <select id="t-project"></select>
       </div>
-      <textarea id="t-prompt" required rows="3" data-i18n-ph="taskPrompt" placeholder="What should the agent do?"></textarea>
+      <textarea id="t-prompt" required rows="3" data-i18n-ph="taskPrompt"
+        placeholder="What should the employee do?"></textarea>
       <label><input type="checkbox" id="t-approval">
-        <span data-i18n="needsApproval">Requires my approval before running</span></label>
-      <button type="submit" data-i18n="create">Create task</button>
+        <span data-i18n="needsApproval">تتطلب موافقتي قبل التنفيذ</span></label>
+      <p class="muted small" data-i18n="executeNote">
+        EXECUTE تعني أثراً في العالم الحقيقي، وتتطلب موافقتك دائماً في كل الأوضاع.</p>
+      <button type="submit" data-i18n="create">إنشاء المهمة</button>
     </form>
   </section>
 
   <section>
-    <h2 data-i18n="approvals">Approvals queue</h2>
-    <div id="approvals"></div>
-  </section>
-
-  <section>
-    <h2 data-i18n="tasks">Tasks</h2>
+    <h2 data-i18n="tasks">المهام</h2>
     <div id="tasks"></div>
   </section>
 
   <section>
-    <h2 data-i18n="memory">Memory</h2>
+    <h2 data-i18n="ledger">السجل المالي</h2>
+    <form id="ledger-form">
+      <div class="row">
+        <select id="l-kind">
+          <option value="revenue" data-i18n="revenue">إيراد</option>
+          <option value="expense" data-i18n="expense">مصروف</option>
+        </select>
+        <select id="l-state">
+          <option value="realized" data-i18n="realized">محقق</option>
+          <option value="projected" data-i18n="projectedOpt">متوقع</option>
+        </select>
+        <input id="l-amount" type="number" step="0.01" min="0" required
+          data-i18n-ph="amount" placeholder="Amount">
+        <select id="l-currency"><option>QAR</option><option>USD</option></select>
+        <select id="l-project"></select>
+      </div>
+      <input id="l-desc" data-i18n-ph="description" placeholder="Description">
+      <button type="submit" data-i18n="record">تسجيل</button>
+    </form>
+    <div id="ledger"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="voice">الصوت — مساعد</h2>
+    <p class="muted small" data-i18n="voiceNote">
+      مساعد ذكاء اصطناعي لا موظف بشري. الأوامر الحسّاسة تُعاد عليك للتأكيد قبل التنفيذ.</p>
+    <div class="row">
+      <button id="speak" class="secondary" data-i18n="readSummary">اقرأ الملخص اليومي</button>
+      <button id="listen" class="secondary" data-i18n="listen">🎙️ أمر صوتي</button>
+    </div>
+    <div id="summary" class="summary"></div>
+    <div id="voice-log" class="muted small"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="memory">الذاكرة</h2>
     <form id="memory-form" class="row">
       <input id="m-key" required data-i18n-ph="memKey" placeholder="key">
       <input id="m-value" required data-i18n-ph="memValue" placeholder="value">
-      <button type="submit" data-i18n="save">Save</button>
+      <button type="submit" data-i18n="save">حفظ</button>
     </form>
     <div id="memory"></div>
   </section>
 
   <section>
-    <h2 data-i18n="costs">Costs</h2>
+    <h2 data-i18n="costs">تكلفة الذكاء الاصطناعي</h2>
     <div id="costs"></div>
   </section>
 
   <section>
-    <h2 data-i18n="audit">Audit log</h2>
+    <h2 data-i18n="audit">سجل التدقيق</h2>
     <div id="audit" class="log"></div>
   </section>
 </main>

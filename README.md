@@ -52,3 +52,4 @@ python3 -m unittest discover -s tests -v
 ## Roadmap
 
 See `docs/ROADMAP.md`. Architecture notes: `docs/ARCHITECTURE.md`.
+Business plan (Arabic, proposed — not yet approved): `docs/PLAN-AR.md`.

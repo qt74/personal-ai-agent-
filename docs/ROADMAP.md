@@ -4,7 +4,12 @@
 Agents, tasks + approval gate, editable memory, cost + audit logs, ECO mode,
 EN/AR dashboard, demo/Anthropic/OpenAI providers, Docker.
 
-## v0.2 — daily usefulness
+## v0.2 — Best-Self Engine (done)
+Goals, autonomous cycles (plan → research → decide → execute → summarise),
+final decision log with revisit triggers, outbox with full/gated autonomy,
+autopilot + daily digest, daily token/USD caps, restart-safe cycles.
+
+## v0.2.x — daily usefulness
 - Morning/evening briefings (scheduled job + summary task)
 - Gmail + Google Calendar read-only integrations (summaries, prep)
 - Task scheduling (run at a time / recurring)
@@ -22,6 +27,8 @@ EN/AR dashboard, demo/Anthropic/OpenAI providers, Docker.
 - Virtual office view driven by real agent/task status
 
 ## Rules that never change
-- Approvals before sending, spending or publishing.
+- Autonomy is the CEO's setting: `full` (chosen Dec 2026) or `gated`
+  (approval before sending, spending or publishing). Either way every action
+  is audited and nothing is reported as sent unless a connector sent it.
 - No credentials in memory or code. Costs always visible.
 - Real status only — never simulated work.

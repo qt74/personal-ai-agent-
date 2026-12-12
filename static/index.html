@@ -17,6 +17,65 @@
 </header>
 
 <main>
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h2 data-i18n="bestSelf">Best-Self Engine</h2>
+        <div id="ap-line" class="muted"></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="ap-on">
+        <span data-i18n="autopilot">Autopilot</span></label>
+    </div>
+    <div class="row">
+      <label><span class="muted" data-i18n="autonomy">Autonomy</span>
+        <select id="ap-autonomy">
+          <option value="full" data-i18n="autoFull">Full: act without asking</option>
+          <option value="gated" data-i18n="autoGated">Gated: ask before send/spend/publish</option>
+        </select></label>
+      <label><span class="muted" data-i18n="every">Work every (min)</span>
+        <input id="ap-interval" type="number" min="5" max="1440"></label>
+      <label><span class="muted" data-i18n="tokenCap">Daily token cap</span>
+        <input id="ap-cap" type="number" min="0" step="1000"></label>
+      <label><span class="muted" data-i18n="usdCap">Daily $ cap</span>
+        <input id="ap-usd" type="number" min="0" step="0.5"></label>
+    </div>
+    <button class="secondary" id="ap-save" data-i18n="save">Save</button>
+  </section>
+
+  <section>
+    <h2 data-i18n="goals">Goals</h2>
+    <div id="goals"></div>
+    <details><summary data-i18n="addGoal">Add a goal</summary>
+    <form id="goal-form">
+      <input id="g-title" required data-i18n-ph="goalTitle" placeholder="What should be true when this is done?">
+      <div class="row">
+        <select id="g-agent">
+          <option value="academic">Academic</option><option value="business">Business</option>
+          <option value="ops">Life &amp; Ops</option><option value="research">Research</option>
+        </select>
+        <select id="g-priority"><option>5</option><option>4</option><option selected>3</option>
+          <option>2</option><option>1</option></select>
+        <input id="g-deadline" type="date">
+      </div>
+      <textarea id="g-notes" rows="2" data-i18n-ph="goalNotes" placeholder="Context, constraints, what done looks like"></textarea>
+      <button type="submit" data-i18n="addGoal">Add a goal</button>
+    </form></details>
+  </section>
+
+  <section>
+    <h2 data-i18n="decisions">Decision log (final)</h2>
+    <div id="decisions" class="log tall"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="outbox">Outbox: real-world actions</h2>
+    <div id="actions"></div>
+  </section>
+
+  <section>
+    <h2 data-i18n="cycles">Cycles</h2>
+    <div id="cycles"></div>
+  </section>
   <section>
     <h2 data-i18n="agents">Agents</h2>
     <div id="agents" class="grid"></div>
@@ -46,7 +105,7 @@
   </section>
 
   <section>
-    <h2 data-i18n="tasks">Tasks</h2>
+    <h2 data-i18n="tasks">Tasks (every agent step)</h2>
     <div id="tasks"></div>
   </section>
 

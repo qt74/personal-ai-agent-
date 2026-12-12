@@ -1,0 +1,20 @@
+[
+  {"title": "Pass every Fall 2026 final with top marks (Embedded Systems, EDUC 412, EDUC 414, EDUC 316, Islamic & World Culture)",
+   "agent_id": "academic", "priority": 5,
+   "notes": "Each cycle: pick the nearest exam, build one focused revision pack or practice set, and lock the study order for tomorrow."},
+  {"title": "Push the AeroScan graduation project forward every week",
+   "agent_id": "academic", "priority": 4,
+   "notes": "Drone camera detection on Raspberry Pi with edge models. Ship one concrete artifact per cycle: a spec section, code task list or report chapter."},
+  {"title": "Grow Elegant Baby Qatar (elegantbaby.qa): more pre-orders, better products, consistent content",
+   "agent_id": "business", "priority": 4,
+   "notes": "Pre-order model. Each cycle ships ready-to-post content, a product/supplier decision, or a sales experiment."},
+  {"title": "Turn the coffee shop idea into a launch plan with licensing, location, costs and a go/no-go date",
+   "agent_id": "ops", "priority": 3,
+   "notes": "Qatar. Mark any licensing rule or cost not verified as [VERIFY]."},
+  {"title": "Build the Personal AI OS into my daily driver (integrations, iPhone, always-on hosting)",
+   "agent_id": "ops", "priority": 3,
+   "notes": "Repo qt74/personal-ai-agent-. Follow docs/ROADMAP.md; each cycle outputs one implementable task with acceptance criteria."},
+  {"title": "Find the right traditional house (بيت شعبي) to buy in Qatar",
+   "agent_id": "ops", "priority": 2,
+   "notes": "Criteria live in Memory. Each cycle: shortlist, compare, decide what to view next."}
+]

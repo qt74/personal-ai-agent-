@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Personal AI OS — MVP v0.1
+"""Personal AI OS — v0.2 (Best-Self Engine)
 
 Private, single-user AI company dashboard. Python standard library only.
-Agents, tasks with approval gates, editable memory, cost + audit logs.
+Agents, tasks with approval gates, editable memory, cost + audit logs,
+plus the autonomous goal engine in engine.py (goals, cycles, decision log,
+outbox, autopilot).
 
 Run:  python3 app.py            (http://127.0.0.1:8787)
 Env:  PORT, HOST, DB_PATH, APP_TOKEN,
@@ -24,6 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from engine import DOCTRINE, Engine
+
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 MODES = ("CONSULT", "REVIEW", "IMPROVE", "EXECUTE")
@@ -32,7 +36,11 @@ AGENTS = [
     ("chief", "Chief of Staff", "رئيس المكتب",
      "Coordinates the other agents, briefings and priorities for the CEO."),
     ("research", "Research", "البحث",
-     "Research, comparisons and evidence gathering."),
+     "Answers one specific question with facts; flags anything unverified."),
+    ("strategist", "Strategist", "الاستراتيجي",
+     "Makes the call. One decision, one reason, one revisit trigger. Never reopens final decisions."),
+    ("ops", "Life & Ops", "الحياة والعمليات",
+     "Coffee shop launch, house search, the Personal AI OS build and everything else."),
     ("business", "Business", "الأعمال",
      "Elegant Baby, repeat and other business operations and content."),
     ("academic", "Academic", "الأكاديمي",
@@ -112,16 +120,15 @@ class Store:
         with self._conn() as c:
             agents = [dict(r) for r in c.execute("SELECT * FROM agents ORDER BY id")]
             for a in agents:
-                counts = dict(c.execute(
-                    "SELECT status, COUNT(*) n FROM tasks WHERE agent_id=? GROUP BY status",
-                    (a["id"],)).fetchall())
-                # fetchall rows are (status, n); rebuild properly
                 counts = {r["status"]: r["n"] for r in c.execute(
                     "SELECT status, COUNT(*) AS n FROM tasks WHERE agent_id=? GROUP BY status",
                     (a["id"],))}
                 a["task_counts"] = counts
+                gated = c.execute(
+                    "SELECT COUNT(*) FROM tasks WHERE agent_id=? AND status='queued' "
+                    "AND requires_approval=1", (a["id"],)).fetchone()[0]
                 a["status"] = ("working" if counts.get("running") else
-                               "waiting_approval" if counts.get("queued") else "idle")
+                               "waiting_approval" if gated else "idle")
             return agents
 
     # -- tasks -------------------------------------------------------------
@@ -174,7 +181,7 @@ class Store:
         self.audit("task_rejected", f"#{task_id} {task['title']}")
         return self.get_task(task_id)
 
-    def run_task(self, task_id, provider=None):
+    def run_task(self, task_id, provider=None, expect=None):
         task = self.get_task(task_id)
         if not task:
             raise KeyError(task_id)
@@ -185,6 +192,11 @@ class Store:
             raise ValueError(f"cannot run task in status {task['status']}")
         provider = provider or make_provider(eco=self.get_setting("eco", "1") == "1")
         memory = self.list_memory()
+        with self._conn() as c:
+            agent = c.execute("SELECT role FROM agents WHERE id=?",
+                              (task["agent_id"],)).fetchone()
+        task["_role"] = agent["role"] if agent else ""
+        task["_expect"] = expect  # plan | decision | summary | None (engine hints)
         self._set_status(task_id, "running")
         self.audit("task_run_started", f"#{task_id} via {provider.name}")
         try:
@@ -247,9 +259,9 @@ def _estimate_tokens(text):
 
 def _system_prompt(task, memory):
     mem = "\n".join(f"- {m['key']}: {m['value']}" for m in memory) or "(empty)"
-    return (f"You are the {task['agent_id']} agent in Abdelrahman's Personal AI OS. "
-            f"Mode: {task['mode']}. Be concise, distinguish facts from plans, "
-            f"never invent results. Reply in the user's language.\n"
+    return (f"{DOCTRINE}\n\n"
+            f"You are the {task['agent_id']} agent in Abdelrahman's Personal AI OS. "
+            f"Your job: {task.get('_role', '')}\nMode: {task['mode']}. Be concise.\n"
             f"Saved memory:\n{mem}")
 
 
@@ -259,10 +271,33 @@ class DemoProvider:
     model = "demo-template"
 
     def run(self, task, memory):
+        expect = task.get("_expect")
+        tag = "[DEMO MODE — no model API key configured, so no AI ran.]"
+        if expect == "plan":
+            text = tag + "\n" + json.dumps({"steps": [
+                {"agent": "research", "mode": "CONSULT", "title": "[DEMO] Research",
+                 "prompt": "Find the facts for the next move."},
+                {"agent": "strategist", "mode": "CONSULT", "title": "[DEMO] Decide",
+                 "prompt": "Make the call."},
+                {"agent": "ops", "mode": "EXECUTE", "title": "[DEMO] Ship",
+                 "prompt": "Produce the deliverable."}]})
+        elif expect == "decision":
+            text = tag + "\n" + json.dumps({
+                "question": "[DEMO] Next move", "choice": "[DEMO] No decision: no model ran",
+                "reasoning": "Set ANTHROPIC_API_KEY to get real decisions.",
+                "confidence": 0, "revisit_if": "an API key is configured"})
+        elif expect == "summary":
+            text = tag + "\nDemo cycle finished; nothing real was produced.\nNEXT: add an API key."
+        else:
+            text = None
+        if text is not None:
+            return {"text": text, "model": self.model,
+                    "input_tokens": _estimate_tokens(task["prompt"]),
+                    "output_tokens": _estimate_tokens(text)}
         text = (
             "[DEMO MODE — no model API key configured, so no AI ran.]\n\n"
             f"Task: {task['title']}\nAgent: {task['agent_id']}  Mode: {task['mode']}\n"
-            f"Prompt: {task['prompt']}\n\n"
+            f"Prompt: {task['prompt'].splitlines()[0][:300] if task['prompt'] else ''}\n\n"
             "Plan template:\n1. Clarify the goal and constraints.\n"
             "2. Gather evidence / inputs.\n3. Draft the deliverable.\n"
             "4. CEO review before anything is sent, spent or published.\n\n"
@@ -339,7 +374,8 @@ def make_provider(eco=True):
 # --------------------------------------------------------------------------
 # HTTP layer
 # --------------------------------------------------------------------------
-def make_handler(store):
+def make_handler(store, engine=None):
+    engine = engine or Engine(store, lambda eco: make_provider(eco=eco))
     app_token = os.environ.get("APP_TOKEN", "")
 
     class Handler(BaseHTTPRequestHandler):
@@ -377,7 +413,7 @@ def make_handler(store):
                 if not self._authorized():
                     return self._send(401, {"error": "unauthorized"})
                 routes = {
-                    "/api/health": lambda: {"ok": True, "version": "0.1.0",
+                    "/api/health": lambda: {"ok": True, "version": "0.2.0",
                                             "provider": make_provider().name,
                                             "eco": store.get_setting("eco", "1") == "1"},
                     "/api/agents": store.list_agents,
@@ -385,6 +421,11 @@ def make_handler(store):
                     "/api/memory": store.list_memory,
                     "/api/costs": store.cost_summary,
                     "/api/audit": store.list_audit,
+                    "/api/goals": engine.list_goals,
+                    "/api/decisions": engine.list_decisions,
+                    "/api/actions": engine.list_actions,
+                    "/api/cycles": engine.list_cycles,
+                    "/api/autopilot": engine.status,
                 }
                 if path in routes:
                     return self._send(200, routes[path]())
@@ -418,7 +459,33 @@ def make_handler(store):
                 if path == "/api/settings/eco":
                     store.set_setting("eco", "1" if body.get("eco") else "0")
                     return self._send(200, {"eco": bool(body.get("eco"))})
+                if path == "/api/goals":
+                    return self._send(201, engine.create_goal(
+                        body["title"], body.get("agent_id", "ops"),
+                        body.get("priority", 3), body.get("deadline") or None,
+                        body.get("notes", "")))
+                if path == "/api/autopilot":
+                    return self._send(200, engine.configure(body))
+                if path == "/api/digest":
+                    return self._send(200, engine.write_digest())
                 parts = path.strip("/").split("/")
+                if len(parts) == 4 and parts[:2] == ["api", "goals"]:
+                    gid, action = int(parts[2]), parts[3]
+                    if action == "cycle":
+                        try:
+                            engine.run_cycle_async(gid)
+                        except RuntimeError as exc:
+                            return self._send(409, {"error": str(exc)})
+                        return self._send(202, {"started": True, "goal_id": gid})
+                    if action in ("pause", "resume", "done"):
+                        status = {"pause": "paused", "resume": "active", "done": "done"}[action]
+                        return self._send(200, engine.set_goal_status(gid, status))
+                if len(parts) == 4 and parts[:2] == ["api", "actions"]:
+                    aid, action = int(parts[2]), parts[3]
+                    if action in ("approve", "reject"):
+                        return self._send(200, engine.decide_action(aid, action == "approve"))
+                if len(parts) == 4 and parts[:2] == ["api", "decisions"] and parts[3] == "reverse":
+                    return self._send(200, engine.reverse_decision(int(parts[2]), body.get("reason", "")))
                 if len(parts) == 4 and parts[:2] == ["api", "tasks"]:
                     task_id, action = int(parts[2]), parts[3]
                     if action == "approve":
@@ -454,10 +521,18 @@ def main():
     port = int(os.environ.get("PORT", "8787"))
     db_path = os.environ.get("DB_PATH", str(ROOT / "personal_ai_os.db"))
     store = Store(db_path)
+    engine = Engine(store, lambda eco: make_provider(eco=eco))
+    seed = ROOT / "seed_goals.json"
+    if seed.is_file():
+        added = engine.seed_goals(json.loads(seed.read_text(encoding="utf-8")))
+        if added:
+            print(f"Seeded {added} goals from seed_goals.json")
+    engine.start()
     store.audit("server_started", f"{host}:{port} provider={make_provider().name}")
-    server = ThreadingHTTPServer((host, port), make_handler(store))
-    print(f"Personal AI OS v0.1 — http://{host}:{port} "
-          f"(provider: {make_provider().name})")
+    server = ThreadingHTTPServer((host, port), make_handler(store, engine))
+    print(f"Personal AI OS v0.2 — http://{host}:{port} "
+          f"(provider: {make_provider().name}, autopilot: "
+          f"{'on' if engine.status()['autopilot'] else 'off'})")
     server.serve_forever()
 
 

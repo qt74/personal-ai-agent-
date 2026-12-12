@@ -1,4 +1,4 @@
-# Architecture — MVP v0.1
+# Architecture — v0.2
 
 Single Python file (`app.py`, standard library only) + static dashboard.
 SQLite (`personal_ai_os.db`) is the only state. No build step, no pip deps,
@@ -31,3 +31,19 @@ container host.
 
 Email/calendar integrations, scheduling/briefings, multi-agent chaining,
 voice, virtual-office 3D, multi-user auth. See ROADMAP.md.
+
+## Best-Self Engine (v0.2, `engine.py`)
+
+- Tables: `goals`, `cycles`, `decisions`, `actions`; `tasks` gains
+  `goal_id`, `cycle_id`, `step`. Migrations run on start.
+- `Engine.run_cycle(goal)` — Chief returns a JSON plan (validated; unknown
+  agents dropped; a Strategist step is forced; garbage → fallback core loop),
+  steps run in order with prior outputs as context, Strategist output →
+  `decisions` (status `final`), executor ```actions``` blocks → `actions`,
+  Chief summary → `goals.next_step` from its `NEXT:` line.
+- One cycle at a time (lock). Budget checked before every model call.
+- Autopilot thread polls every 60 s: off → nothing; over budget → nothing;
+  after `digest_hour` → one digest per Qatar day; else the next goal by
+  priority, then least recently cycled, respecting `interval_min`.
+- `DOCTRINE` (shared system prompt) is in `engine.py`; app.py's providers
+  prepend it to every agent call.

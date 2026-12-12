@@ -21,7 +21,8 @@ class PersonalAiOsTest(unittest.TestCase):
     def test_agents_seeded_with_real_status(self):
         agents = self.store.list_agents()
         self.assertEqual({a["id"] for a in agents},
-                         {"chief", "research", "business", "academic"})
+                         {"chief", "research", "strategist", "business",
+                          "academic", "ops"})
         self.assertTrue(all(a["status"] == "idle" for a in agents))
 
     def test_approval_gate_blocks_run_until_approved(self):

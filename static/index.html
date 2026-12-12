@@ -2,7 +2,13 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI OS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Personal AI OS</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,11 +19,28 @@
     <span id="provider" class="badge"></span>
     <label class="eco"><input type="checkbox" id="eco"> ECO</label>
     <button id="lang">العربية</button>
+    <button id="stop" class="stop" data-i18n="stop">Emergency stop</button>
   </div>
 </header>
+<div id="halt-banner" class="halt" hidden>
+  <span data-i18n="haltedMsg">Emergency stop is ON. Nothing runs.</span>
+  <button id="release" data-i18n="release">Release</button>
+</div>
+<nav id="tabs">
+  <button data-tab="overview" data-i18n="tOverview">Overview</button>
+  <button data-tab="goals" data-i18n="tGoals">Goals</button>
+  <button data-tab="team" data-i18n="tTeam">Team</button>
+  <button data-tab="money" data-i18n="tMoney">Money</button>
+  <button data-tab="system" data-i18n="tSystem">System</button>
+</nav>
 
 <main>
-  <section class="hero">
+  <!-- ============ OVERVIEW ============ -->
+  <section data-pane="overview">
+    <div id="kpis" class="kpis"></div>
+  </section>
+
+  <section data-pane="overview" class="hero">
     <div class="hero-top">
       <div>
         <h2 data-i18n="bestSelf">Best-Self Engine</h2>
@@ -27,32 +50,43 @@
         <span data-i18n="autopilot">Autopilot</span></label>
     </div>
     <div class="row">
-      <label><span class="muted" data-i18n="autonomy">Autonomy</span>
-        <select id="ap-autonomy">
-          <option value="full" data-i18n="autoFull">Full: act without asking</option>
-          <option value="gated" data-i18n="autoGated">Gated: ask before send/spend/publish</option>
-        </select></label>
       <label><span class="muted" data-i18n="every">Work every (min)</span>
         <input id="ap-interval" type="number" min="5" max="1440"></label>
       <label><span class="muted" data-i18n="tokenCap">Daily token cap</span>
         <input id="ap-cap" type="number" min="0" step="1000"></label>
       <label><span class="muted" data-i18n="usdCap">Daily $ cap</span>
         <input id="ap-usd" type="number" min="0" step="0.5"></label>
+      <label><span class="muted" data-i18n="budget">Total budget $</span>
+        <input id="ap-budget" type="number" min="0" step="5"></label>
     </div>
     <button class="secondary" id="ap-save" data-i18n="save">Save</button>
   </section>
 
-  <section>
-    <h2 data-i18n="goals">Goals</h2>
+  <section data-pane="overview">
+    <h2 data-i18n="approvals">Approvals center</h2>
+    <div id="approvals"></div>
+  </section>
+
+  <section data-pane="overview">
+    <h2 data-i18n="notifications">Notifications</h2>
+    <div id="notifications" class="log"></div>
+  </section>
+
+  <section data-pane="overview">
+    <div class="hero-top"><h2 data-i18n="report">Daily report</h2>
+      <button class="secondary" id="make-report" data-i18n="makeReport">Write now</button></div>
+    <div id="report"></div>
+  </section>
+
+  <!-- ============ GOALS ============ -->
+  <section data-pane="goals">
+    <h2 data-i18n="goals">Goals & projects</h2>
     <div id="goals"></div>
     <details><summary data-i18n="addGoal">Add a goal</summary>
     <form id="goal-form">
       <input id="g-title" required data-i18n-ph="goalTitle" placeholder="What should be true when this is done?">
       <div class="row">
-        <select id="g-agent">
-          <option value="academic">Academic</option><option value="business">Business</option>
-          <option value="ops">Life &amp; Ops</option><option value="research">Research</option>
-        </select>
+        <select id="g-agent"></select>
         <select id="g-priority"><option>5</option><option>4</option><option selected>3</option>
           <option>2</option><option>1</option></select>
         <input id="g-deadline" type="date">
@@ -61,28 +95,74 @@
       <button type="submit" data-i18n="addGoal">Add a goal</button>
     </form></details>
   </section>
-
-  <section>
+  <section data-pane="goals">
     <h2 data-i18n="decisions">Decision log (final)</h2>
     <div id="decisions" class="log tall"></div>
   </section>
+  <section data-pane="goals">
+    <h2 data-i18n="lessons">Lessons learned</h2>
+    <div id="lessons" class="log"></div>
+  </section>
+  <section data-pane="goals">
+    <h2 data-i18n="cycles">Cycles</h2>
+    <div id="cycles"></div>
+  </section>
 
-  <section>
+  <!-- ============ TEAM ============ -->
+  <section data-pane="team">
+    <h2 data-i18n="agents">Employees</h2>
+    <div id="agents" class="grid"></div>
+  </section>
+  <section data-pane="team">
+    <h2 data-i18n="perms">Permissions</h2>
+    <p class="muted" data-i18n="permsHelp">Ask = waits in the Approvals center. Auto = runs on its own. Spending and contracts are locked to Ask.</p>
+    <div id="policy" class="row"></div>
+    <h3 data-i18n="whoCan">Who may propose what</h3>
+    <div id="agent-perms" class="table-wrap"></div>
+    <button class="secondary" id="perms-save" data-i18n="save">Save</button>
+  </section>
+  <section data-pane="team">
     <h2 data-i18n="outbox">Outbox: real-world actions</h2>
     <div id="actions"></div>
   </section>
 
-  <section>
-    <h2 data-i18n="cycles">Cycles</h2>
-    <div id="cycles"></div>
+  <!-- ============ MONEY ============ -->
+  <section data-pane="money">
+    <h2 data-i18n="finance">Finance</h2>
+    <div id="finance" class="kpis"></div>
+    <p class="muted" data-i18n="financeNote">Only real entries count as revenue. Expected money is a forecast, not money. AI cost is estimated from your provider price.</p>
   </section>
-  <section>
-    <h2 data-i18n="agents">Agents</h2>
-    <div id="agents" class="grid"></div>
+  <section data-pane="money">
+    <h2 data-i18n="addEntry">Add an entry</h2>
+    <form id="ledger-form">
+      <div class="row">
+        <select id="l-kind"><option value="revenue" data-i18n="revenue">Revenue</option>
+          <option value="expense" data-i18n="expense">Expense</option></select>
+        <select id="l-status"><option value="actual" data-i18n="actual">Actual</option>
+          <option value="expected" data-i18n="expected">Expected</option></select>
+        <input id="l-amount" type="number" step="0.01" min="0.01" required data-i18n-ph="amount" placeholder="Amount">
+        <select id="l-currency"><option>QAR</option><option>USD</option></select>
+      </div>
+      <div class="row">
+        <input id="l-desc" data-i18n-ph="description" placeholder="Description">
+        <select id="l-goal"></select>
+        <select id="l-agent"></select>
+      </div>
+      <button type="submit" data-i18n="save">Save</button>
+    </form>
+  </section>
+  <section data-pane="money">
+    <h2 data-i18n="ledger">Ledger</h2>
+    <div id="ledger"></div>
+  </section>
+  <section data-pane="money">
+    <h2 data-i18n="costByProject">Cost per project</h2>
+    <div id="goal-costs" class="log"></div>
   </section>
 
-  <section>
-    <h2 data-i18n="newTask">New task</h2>
+  <!-- ============ SYSTEM ============ -->
+  <section data-pane="system">
+    <h2 data-i18n="newTask">Give one employee a task</h2>
     <form id="task-form">
       <input id="t-title" required data-i18n-ph="taskTitle" placeholder="Task title">
       <div class="row">
@@ -92,25 +172,15 @@
           <option>IMPROVE</option><option>EXECUTE</option>
         </select>
       </div>
-      <textarea id="t-prompt" required rows="3" data-i18n-ph="taskPrompt" placeholder="What should the agent do?"></textarea>
+      <textarea id="t-prompt" required rows="3" data-i18n-ph="taskPrompt" placeholder="What should the employee do?"></textarea>
       <label><input type="checkbox" id="t-approval">
         <span data-i18n="needsApproval">Requires my approval before running</span></label>
       <button type="submit" data-i18n="create">Create task</button>
     </form>
   </section>
-
-  <section>
-    <h2 data-i18n="approvals">Approvals queue</h2>
-    <div id="approvals"></div>
-  </section>
-
-  <section>
-    <h2 data-i18n="tasks">Tasks (every agent step)</h2>
-    <div id="tasks"></div>
-  </section>
-
-  <section>
-    <h2 data-i18n="memory">Memory</h2>
+  <section data-pane="system">
+    <div class="hero-top"><h2 data-i18n="memory">Memory</h2>
+      <button class="secondary" id="export" data-i18n="export">Export all (JSON)</button></div>
     <form id="memory-form" class="row">
       <input id="m-key" required data-i18n-ph="memKey" placeholder="key">
       <input id="m-value" required data-i18n-ph="memValue" placeholder="value">
@@ -118,14 +188,16 @@
     </form>
     <div id="memory"></div>
   </section>
-
-  <section>
-    <h2 data-i18n="costs">Costs</h2>
+  <section data-pane="system">
+    <h2 data-i18n="tasks">Tasks (every employee step)</h2>
+    <div id="tasks"></div>
+  </section>
+  <section data-pane="system">
+    <h2 data-i18n="costs">AI costs</h2>
     <div id="costs"></div>
   </section>
-
-  <section>
-    <h2 data-i18n="audit">Audit log</h2>
+  <section data-pane="system">
+    <h2 data-i18n="audit">Activity log</h2>
     <div id="audit" class="log"></div>
   </section>
 </main>

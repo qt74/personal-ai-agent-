@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Personal AI OS — v0.2 (Best-Self Engine)
+"""Personal AI OS — v0.3 (Best-Self Engine: a 12-employee digital company)
 
 Private, single-user AI company dashboard. Python standard library only.
 Agents, tasks with approval gates, editable memory, cost + audit logs,
@@ -33,18 +33,40 @@ STATIC = ROOT / "static"
 MODES = ("CONSULT", "REVIEW", "IMPROVE", "EXECUTE")
 
 AGENTS = [
-    ("chief", "Chief of Staff", "رئيس المكتب",
-     "Coordinates the other agents, briefings and priorities for the CEO."),
+    ("chief", "AI CEO", "المدير التنفيذي",
+     "Understands the owner's goals and priorities, plans and assigns the work, reviews "
+     "results, makes authorised operational decisions and gives the owner one clear summary."),
     ("research", "Research", "البحث",
-     "Answers one specific question with facts; flags anything unverified."),
-    ("strategist", "Strategist", "الاستراتيجي",
-     "Makes the call. One decision, one reason, one revisit trigger. Never reopens final decisions."),
-    ("ops", "Life & Ops", "الحياة والعمليات",
-     "Coffee shop launch, house search, the Personal AI OS build and everything else."),
-    ("business", "Business", "الأعمال",
-     "Elegant Baby, repeat and other business operations and content."),
+     "Researches markets, competitors, opportunities, tools and technologies; verifies "
+     "facts and flags anything unverified."),
+    ("strategist", "Strategy", "الاستراتيجية",
+     "Analyses opportunities, compares solutions, costs and risks, and picks the best "
+     "evidence-based option with one revisit trigger. Never reopens final decisions."),
+    ("ops", "Execution", "التنفيذ",
+     "Turns plans into concrete tasks, executes authorised work, follows up on projects, "
+     "fixes problems and delivers final results."),
+    ("developer", "Developer", "البرمجة والتطوير",
+     "Builds websites, apps and systems, connects tools and services, writes and tests code "
+     "and fixes bugs."),
+    ("marketing", "Marketing & Content", "التسويق والمحتوى",
+     "Writes marketing content, prepares image/video briefs and ad campaigns, studies "
+     "competitors and analyses content performance."),
+    ("finance", "Finance", "المالية",
+     "Tracks revenue and expenses, profit and loss, the budget and the cost of each employee "
+     "and project; separates actual from expected money; prevents overspending."),
+    ("assistant", "Personal Assistant", "المساعد الشخصي",
+     "Plans the day and appointments, summarises email and drafts replies, follows study and "
+     "projects, and protects time for sport, rest and personal commitments."),
     ("academic", "Academic", "الأكاديمي",
-     "University study, assignments and the AeroScan graduation project."),
+     "University study, exams, assignments and the AeroScan graduation project."),
+    ("business", "Business", "الأعمال",
+     "Elegant Baby Qatar and other business operations, suppliers and sales."),
+    ("qa", "Quality Control", "مراقبة الجودة",
+     "Reviews every deliverable, catches errors, sends incomplete work back once and blocks "
+     "delivery of results that still fail."),
+    ("security", "Cybersecurity", "الأمن السيبراني",
+     "Protects data and API keys, enforces each employee's permissions, watches for abnormal "
+     "activity and blocks unauthorised actions (rule-based guard, not a model)."),
 ]
 
 
@@ -88,7 +110,9 @@ class Store:
               created_at TEXT);
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
             """)
-            c.executemany("INSERT OR IGNORE INTO agents VALUES (?,?,?,?)", AGENTS)
+            c.executemany("INSERT INTO agents(id,name,name_ar,role) VALUES (?,?,?,?) "
+                          "ON CONFLICT(id) DO UPDATE SET name=excluded.name, "
+                          "name_ar=excluded.name_ar, role=excluded.role", AGENTS)
             c.execute("INSERT OR IGNORE INTO settings VALUES ('eco','1')")
 
     # -- audit -------------------------------------------------------------
@@ -118,7 +142,9 @@ class Store:
     # -- agents (status derived from real task state, never simulated) -----
     def list_agents(self):
         with self._conn() as c:
-            agents = [dict(r) for r in c.execute("SELECT * FROM agents ORDER BY id")]
+            order = {a[0]: i for i, a in enumerate(AGENTS)}
+            agents = sorted([dict(r) for r in c.execute("SELECT * FROM agents")],
+                            key=lambda a: order.get(a["id"], 99))
             for a in agents:
                 counts = {r["status"]: r["n"] for r in c.execute(
                     "SELECT status, COUNT(*) AS n FROM tasks WHERE agent_id=? GROUP BY status",
@@ -286,8 +312,10 @@ class DemoProvider:
                 "question": "[DEMO] Next move", "choice": "[DEMO] No decision: no model ran",
                 "reasoning": "Set ANTHROPIC_API_KEY to get real decisions.",
                 "confidence": 0, "revisit_if": "an API key is configured"})
+        elif expect == "qa":
+            text = tag + "\n" + json.dumps({"pass": None, "issues": ["[DEMO] no review ran"]})
         elif expect == "summary":
-            text = tag + "\nDemo cycle finished; nothing real was produced.\nNEXT: add an API key."
+            text = tag + "\nDemo cycle finished; nothing real was produced.\nLESSON: none\nNEXT: add an API key."
         else:
             text = None
         if text is not None:
@@ -387,7 +415,8 @@ def make_handler(store, engine=None):
                 json.dumps(body, ensure_ascii=False).encode()
                 if content_type == "application/json" else body.encode())
             self.send_response(code)
-            self.send_header("Content-Type", content_type + "; charset=utf-8")
+            binary = content_type.startswith("image/")
+            self.send_header("Content-Type", content_type + ("" if binary else "; charset=utf-8"))
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -413,10 +442,10 @@ def make_handler(store, engine=None):
                 if not self._authorized():
                     return self._send(401, {"error": "unauthorized"})
                 routes = {
-                    "/api/health": lambda: {"ok": True, "version": "0.2.0",
+                    "/api/health": lambda: {"ok": True, "version": "0.3.0",
                                             "provider": make_provider().name,
                                             "eco": store.get_setting("eco", "1") == "1"},
-                    "/api/agents": store.list_agents,
+                    "/api/agents": engine.agent_stats,
                     "/api/tasks": store.list_tasks,
                     "/api/memory": store.list_memory,
                     "/api/costs": store.cost_summary,
@@ -426,6 +455,13 @@ def make_handler(store, engine=None):
                     "/api/actions": engine.list_actions,
                     "/api/cycles": engine.list_cycles,
                     "/api/autopilot": engine.status,
+                    "/api/overview": engine.overview,
+                    "/api/finance": engine.finance,
+                    "/api/permissions": engine.permissions,
+                    "/api/notifications": engine.notifications,
+                    "/api/lessons": engine.list_lessons,
+                    "/api/memory/export": engine.export_all,
+                    "/api/report": lambda: engine.latest_report() or {},
                 }
                 if path in routes:
                     return self._send(200, routes[path]())
@@ -438,7 +474,9 @@ def make_handler(store, engine=None):
             if not file.is_file():
                 return self._send(404, {"error": "not found"})
             types = {".html": "text/html", ".js": "text/javascript",
-                     ".css": "text/css"}
+                     ".css": "text/css", ".json": "application/json",
+                     ".webmanifest": "application/manifest+json",
+                     ".png": "image/png", ".svg": "image/svg+xml"}
             return self._send(200, file.read_bytes(),
                               types.get(file.suffix, "text/plain"))
 
@@ -468,6 +506,17 @@ def make_handler(store, engine=None):
                     return self._send(200, engine.configure(body))
                 if path == "/api/digest":
                     return self._send(200, engine.write_digest())
+                if path == "/api/emergency-stop":
+                    return self._send(200, engine.emergency_stop())
+                if path == "/api/release":
+                    return self._send(200, engine.release())
+                if path == "/api/permissions":
+                    return self._send(200, engine.set_permissions(body))
+                if path == "/api/ledger":
+                    return self._send(201, engine.add_ledger(
+                        body["kind"], body["amount"], body.get("currency", "QAR"),
+                        body.get("status", "actual"), body.get("description", ""),
+                        body.get("goal_id"), body.get("agent_id")))
                 parts = path.strip("/").split("/")
                 if len(parts) == 4 and parts[:2] == ["api", "goals"]:
                     gid, action = int(parts[2]), parts[3]
@@ -480,6 +529,9 @@ def make_handler(store, engine=None):
                     if action in ("pause", "resume", "done"):
                         status = {"pause": "paused", "resume": "active", "done": "done"}[action]
                         return self._send(200, engine.set_goal_status(gid, status))
+                if len(parts) == 4 and parts[:2] == ["api", "agents"] and \
+                        parts[3] in ("pause", "resume"):
+                    return self._send(200, engine.set_agent_enabled(parts[2], parts[3] == "resume"))
                 if len(parts) == 4 and parts[:2] == ["api", "actions"]:
                     aid, action = int(parts[2]), parts[3]
                     if action in ("approve", "reject"):
@@ -507,6 +559,11 @@ def make_handler(store, engine=None):
             if not self._authorized():
                 return self._send(401, {"error": "unauthorized"})
             parts = path.strip("/").split("/")
+            if len(parts) == 3 and parts[:2] == ["api", "ledger"]:
+                try:
+                    return self._send(200, engine.delete_ledger(int(parts[2])))
+                except KeyError:
+                    return self._send(404, {"error": "not found"})
             if len(parts) == 3 and parts[:2] == ["api", "memory"]:
                 if store.delete_memory(int(parts[2])):
                     return self._send(200, {"deleted": True})
@@ -530,7 +587,7 @@ def main():
     engine.start()
     store.audit("server_started", f"{host}:{port} provider={make_provider().name}")
     server = ThreadingHTTPServer((host, port), make_handler(store, engine))
-    print(f"Personal AI OS v0.2 — http://{host}:{port} "
+    print(f"Personal AI OS v0.3 — http://{host}:{port} "
           f"(provider: {make_provider().name}, autopilot: "
           f"{'on' if engine.status()['autopilot'] else 'off'})")
     server.serve_forever()

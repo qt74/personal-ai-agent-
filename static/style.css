@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
        background: #0f1220; color: #eef0ff; }
@@ -52,3 +53,34 @@ button.secondary { background: #2a3054; } button.danger { background: #8a2b3a; }
 details summary { cursor: pointer; color: #aab3ff; margin: .6rem 0; }
 .st-ready, .st-approved, .st-done { color: #8be28b; } .st-pending { color: #ffd166; }
 .st-failed, .st-rejected, .st-budget_stop { color: #ff9f9f; } .st-running { color: #ffd166; }
+/* ---- v0.3 ---- */
+body { padding-bottom: env(safe-area-inset-bottom); }
+header { padding-top: max(1rem, env(safe-area-inset-top)); z-index: 5; }
+.stop { background: #c62839; }
+.stop:disabled { opacity: .4; }
+.halt { background: #c62839; color: #fff; padding: .7rem 1rem; display: flex;
+  justify-content: space-between; align-items: center; gap: 1rem; font-weight: 700; }
+.halt button { background: #fff; color: #c62839; }
+#tabs { display: flex; gap: .3rem; overflow-x: auto; padding: .5rem 1rem; background: #131731;
+  border-bottom: 1px solid #2a3054; position: sticky; top: 0; z-index: 4; }
+#tabs button { background: transparent; color: #9aa3c7; white-space: nowrap; padding: .45rem .8rem; }
+#tabs button.active { background: #4c5bff; color: #fff; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; }
+.kpi { background: #1f2442; border-radius: 12px; padding: .7rem .8rem; display: grid; gap: .15rem; }
+.kpi small { color: #9aa3c7; } .kpi b { font-size: 1.35rem; }
+.kpi.good b, .good { color: #8be28b; } .kpi.bad b { color: #ff9f9f; } .kpi.warn b { color: #ffd166; }
+.kpi.muted-kpi b { color: #9aa3c7; }
+.card.off { opacity: .55; }
+.card .stats { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .8rem; margin: .4rem 0; color: #c9cff0; }
+.card button { margin-top: .3rem; padding: .35rem .6rem; font-size: .85rem; }
+.status-paused { color: #9aa3c7; }
+.note { padding: .35rem .5rem; border-radius: 8px; background: #1f2442; }
+.note.lv-critical { background: #5a1a24; } .note.lv-action { background: #2c2a10; }
+h3 { font-size: .9rem; color: #aab3ff; margin: 1rem 0 .4rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .85rem; width: 100%; }
+th, td { padding: .35rem .4rem; border-bottom: 1px solid #2a3054; text-align: center; }
+td:first-child, th:first-child { text-align: start; white-space: nowrap; }
+#policy label { display: grid; gap: .2rem; }
+section > button.secondary { margin-top: .6rem; }
+details > summary { overflow-wrap: anywhere; }

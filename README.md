@@ -2,47 +2,77 @@
 
 Abdelrahman's private AI company: specialized agents, real status, approvals
 before consequential actions, editable memory, and cost tracking — Arabic and
-English. v0.2, Python standard library only (no pip installs).
+English. v0.3, Python standard library only (no pip installs).
 
-## v0.2 — the Best-Self Engine (`engine.py`)
+## v0.3 — your digital company (built from the master prompt)
 
-The company now works without you checking in. You set **goals**; the engine
-runs **cycles** on its own:
+**12 employees:** AI CEO, Research, Strategy, Execution, Developer, Marketing &
+Content, Finance, Personal Assistant, Academic, Business, Quality Control,
+Cybersecurity. Pause or resume any of them except the CEO.
+
+**How a goal gets worked (no check-ins needed):**
 
 ```
-goal ─► Chief plans ─► Research ─► Strategist DECIDES ─► Executor ships ─► Chief: NEXT step
-          ▲                          │ decision log (FINAL)                         │
-          └──────────────────────────┴──────────── next cycle ◄────────────────────┘
+goal ─► CEO plans ─► Research ─► Strategy DECIDES ─► Executor delivers ─► QA reviews
+          ▲                        │ decision log (FINAL)       │ (one redo)   │
+          └── CEO: NEXT step + LESSON ◄── Security guard ─► Outbox ─► ask you / auto
 ```
 
-- **Doctrine** — every agent shares one operating code: decide at ~70%
-  information, every option list ends with a pick, produce the thing itself,
-  mark anything unverified as `[VERIFY]`.
-- **Decision log** — the Strategist writes each call once with a confidence
-  and a `revisit_if` trigger. Later cycles see them as FINAL and build on
-  them instead of re-deciding. You can reverse one from the dashboard.
-- **Autopilot** — a background thread works the highest-priority, least
-  recently touched goal every `interval_min` (default 60) and writes a daily
-  digest at 21:00 Qatar time. Switch: dashboard toggle or
-  `POST /api/autopilot {"autopilot": true}`.
-- **Autonomy** — `full` (default): real-world actions an executor proposes
-  (send / publish / spend / book) are auto-approved into the **Outbox** and
-  dispatched by a connector. `gated`: they wait for your approval. No
-  connectors ship yet, so approved actions sit as `ready` — nothing is ever
-  faked as sent. Add one with `engine.dispatchers["send"] = fn`.
-- **Guard rails that need no check-ins** — daily token cap and USD cap
-  (cycles stop with `budget_stop`), kill switch (autopilot off), every step
-  audited, interrupted work marked `interrupted` after a restart.
-- **Seed goals** — on first start, `seed_goals.json` loads six goals (finals,
-  AeroScan, Elegant Baby, coffee shop, this OS, house search). Edit the file
-  before first run, or edit goals in the dashboard.
+- **Doctrine**: every employee works by the same rules: decide at ~70% of the
+  info, ship the thing itself, mark anything unverified `[VERIFY]`, Qatari
+  law + halal + platform terms, never impersonate you or claim to be human,
+  never promise profit.
+- **Quality Control** reviews every deliverable, sends it back once with
+  specific fixes, and blocks delivery if it still fails.
+- **Cybersecurity** (rule-based, not a model): redacts API keys, passwords
+  and card numbers from all output, blocks actions that contain them,
+  enforces which employee may propose which action, and blocks floods of
+  actions in a single cycle.
+- **Permissions**: send / publish / book / share can be set to *Ask* or *Auto*.
+  Spending money and signing are always locked to *Ask*. By default
+  everything asks.
+- **Finance**: a $50 trial budget (editable). The ledger keeps *actual* and
+  *expected* money apart, in QAR and USD. AI usage cost is counted as an
+  expense. Work stops at the budget, and a spend bigger than what's left is
+  blocked even after you approve it.
+- **Emergency stop**: one button halts everything. Running cycles stop at
+  the next step, autopilot switches off, and no actions go out.
+- **Memory**: editable memory, a final decision log, lessons learned per goal,
+  and a full JSON export.
+- **Daily report** at 21:00 Qatar time with your 9 required sections, using
+  real numbers only.
+- **Dashboard**: 5 tabs (Overview, Goals, Team, Money, System), EN/AR, works on
+  phones, installable on the iPhone home screen (Share → Add to Home Screen).
+- **Seed goals** (`seed_goals.json`): finals, AeroScan, the income department,
+  Elegant Baby, the opportunities radar, daily life, the coffee shop, this OS,
+  and the house search.
 
-Turn it on for real:
+Run it for real:
 
 ```bash
-ANTHROPIC_API_KEY=... PRICE_PER_1K_TOKENS_USD=0.006 python3 app.py
-# then flip Autopilot on in the dashboard
+ANTHROPIC_API_KEY=... PRICE_PER_1K_TOKENS_USD=0.006 APP_TOKEN=pick-a-long-secret python3 app.py
+# open the dashboard, enter the token once, then switch Autopilot on
 ```
+
+Set `PRICE_PER_1K_TOKENS_USD` to your model's blended price. Without it, AI
+cost shows $0 and only the token cap protects the budget.
+
+### Status vs the master prompt
+
+| Area | Status |
+|---|---|
+| Employees, tasks, goals, autonomous cycles, decision log | ✅ working, tested |
+| QA review + redo, security guard, permissions, approvals center | ✅ working, tested |
+| Finance: budget, actual vs expected, cost per employee/project | ✅ working, tested |
+| Emergency stop, notifications, activity log, daily report | ✅ working, tested |
+| Memory review/edit/delete/export, lessons learned | ✅ working, tested |
+| PWA install, token login | ✅ working (use HTTPS/Tailscale for remote access) |
+| Web research by agents | ❌ needs a search API key + a research tool (next) |
+| Gmail / Calendar / Drive / GitHub / Higgsfield connectors | ❌ need OAuth apps or API keys from you |
+| Actually sending/publishing/paying | ❌ the Outbox is ready; each needs its connector |
+| 3D office (React Three Fiber), voice chat, push notifications | ❌ later phase; the APIs it needs already exist |
+| Next.js/TypeScript/Supabase rewrite | ⏸ not done: the Python core works; migrate when hosting is decided |
+| Always-on 24/7 hosting | ❌ needs a host with a persistent disk (Render's free plan wipes SQLite) |
 
 ## What's in v0.1
 

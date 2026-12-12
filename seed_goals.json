@@ -1,20 +1,56 @@
 [
-  {"title": "Pass every Fall 2026 final with top marks (Embedded Systems, EDUC 412, EDUC 414, EDUC 316, Islamic & World Culture)",
-   "agent_id": "academic", "priority": 5,
-   "notes": "Each cycle: pick the nearest exam, build one focused revision pack or practice set, and lock the study order for tomorrow."},
-  {"title": "Push the AeroScan graduation project forward every week",
-   "agent_id": "academic", "priority": 4,
-   "notes": "Drone camera detection on Raspberry Pi with edge models. Ship one concrete artifact per cycle: a spec section, code task list or report chapter."},
-  {"title": "Grow Elegant Baby Qatar (elegantbaby.qa): more pre-orders, better products, consistent content",
-   "agent_id": "business", "priority": 4,
-   "notes": "Pre-order model. Each cycle ships ready-to-post content, a product/supplier decision, or a sales experiment."},
-  {"title": "Turn the coffee shop idea into a launch plan with licensing, location, costs and a go/no-go date",
-   "agent_id": "ops", "priority": 3,
-   "notes": "Qatar. Mark any licensing rule or cost not verified as [VERIFY]."},
-  {"title": "Build the Personal AI OS into my daily driver (integrations, iPhone, always-on hosting)",
-   "agent_id": "ops", "priority": 3,
-   "notes": "Repo qt74/personal-ai-agent-. Follow docs/ROADMAP.md; each cycle outputs one implementable task with acceptance criteria."},
-  {"title": "Find the right traditional house (بيت شعبي) to buy in Qatar",
-   "agent_id": "ops", "priority": 2,
-   "notes": "Criteria live in Memory. Each cycle: shortlist, compare, decide what to view next."}
+ {
+  "title": "Pass every Fall 2026 final with top marks (Embedded Systems, EDUC 412, EDUC 414, EDUC 316, Islamic & World Culture)",
+  "agent_id": "academic",
+  "priority": 5,
+  "notes": "Each cycle: pick the nearest exam, build one focused revision pack or practice set, and lock the study order for tomorrow."
+ },
+ {
+  "title": "Push the AeroScan graduation project forward every week",
+  "agent_id": "academic",
+  "priority": 4,
+  "notes": "Drone camera detection on Raspberry Pi with edge models. Ship one concrete artifact per cycle: a spec section, code task list or report chapter."
+ },
+ {
+  "title": "Income department: find legitimate, low-cost income streams and test demand cheaply",
+  "agent_id": "business",
+  "priority": 4,
+  "notes": "Study: digital services, original digital products, AI content creation, web/app development, business automation, smart tools, educational products, scalable digital projects. Compare each on market demand, cost, competition, time to first revenue, risk and legal requirements in Qatar. Start with the cheapest possible demand test. Halal only, Qatari law and platform terms. Never spend money without the owner's approval, never promise guaranteed profit, never show expected revenue as real money. Where age/legal requirements exist, involve a guardian or legally authorised person."
+ },
+ {
+  "title": "Opportunities radar: competitions, hackathons, grants, scholarships and internships that fit me",
+  "agent_id": "ops",
+  "priority": 3,
+  "notes": "AI student in Qatar, won a national AI & IoT hackathon. Each cycle: find, verify deadline/eligibility ([VERIFY] if unsure), pick the best one and prepare the application draft."
+ },
+ {
+  "title": "Run my days: schedule, study blocks, sport, rest and personal commitments",
+  "agent_id": "assistant",
+  "priority": 3,
+  "notes": "Protect time, rest and health. Each cycle produces tomorrow's realistic plan. Email/Calendar connectors are not installed yet, so work from goals, deadlines and memory."
+ },
+ {
+  "title": "Grow Elegant Baby Qatar (elegantbaby.qa): more pre-orders, better products, consistent content",
+  "agent_id": "business",
+  "priority": 4,
+  "notes": "Pre-order model. Each cycle ships ready-to-post content, a product/supplier decision, or a sales experiment."
+ },
+ {
+  "title": "Turn the coffee shop idea into a launch plan with licensing, location, costs and a go/no-go date",
+  "agent_id": "ops",
+  "priority": 3,
+  "notes": "Qatar. Mark any licensing rule or cost not verified as [VERIFY]."
+ },
+ {
+  "title": "Build the Personal AI OS into my daily driver (integrations, iPhone, always-on hosting)",
+  "agent_id": "developer",
+  "priority": 3,
+  "notes": "Repo qt74/personal-ai-agent-. Follow docs/ROADMAP.md; each cycle outputs one implementable task with acceptance criteria."
+ },
+ {
+  "title": "Find the right traditional house (بيت شعبي) to buy in Qatar",
+  "agent_id": "ops",
+  "priority": 2,
+  "notes": "Criteria live in Memory. Each cycle: shortlist, compare, decide what to view next."
+ }
 ]

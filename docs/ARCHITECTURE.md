@@ -1,4 +1,4 @@
-# Architecture — v0.2
+# Architecture — v0.3
 
 Single Python file (`app.py`, standard library only) + static dashboard.
 SQLite (`personal_ai_os.db`) is the only state. No build step, no pip deps,
@@ -47,3 +47,20 @@ voice, virtual-office 3D, multi-user auth. See ROADMAP.md.
   priority, then least recently cycled, respecting `interval_min`.
 - `DOCTRINE` (shared system prompt) is in `engine.py`; app.py's providers
   prepend it to every agent call.
+
+## v0.3 additions
+
+- Tables: `ledger` (kind, amount, currency, actual|expected), `lessons`;
+  `agents.enabled`; `tasks.qa_status`; `actions.agent_id/amount/currency`.
+- Executor step → QA (`expect="qa"`, JSON pass/issues) → one redo → QA again.
+  Actions are recorded only when QA passed (or QA is paused).
+- `_record_action`: security scan → employee permission → per-cycle limit →
+  policy (ask/auto; spend+sign always ask) → `_dispatch` (halt check, budget
+  check for spend, connector or `ready`).
+- `_check_budget` before every model call: daily tokens, daily USD, total
+  budget (ledger expenses + AI cost).
+- Endpoints: `/api/overview`, `/api/finance`, `/api/ledger`, `/api/permissions`,
+  `/api/notifications`, `/api/lessons`, `/api/memory/export`, `/api/report`,
+  `/api/emergency-stop`, `/api/release`, `/api/agents/{id}/pause|resume`.
+- PWA: `static/manifest.webmanifest`, `static/sw.js` (caches the shell, never
+  the API).

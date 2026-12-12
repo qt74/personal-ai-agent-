@@ -31,3 +31,28 @@ container host.
 
 Email/calendar integrations, scheduling/briefings, multi-agent chaining,
 voice, virtual-office 3D, multi-user auth. See ROADMAP.md.
+
+
+## Community resource library (v0.2)
+
+```
+tools/sync_resources.py  ──crawl──>  data/resources.json  ──load──>  resources.py
+                                                                        │
+                                       /api/resources*  <── app.py ─────┤
+                                                                        │
+                        POST /api/resources/<slug>/task ──> store.create_task()
+```
+
+- `tools/sync_resources.py` is the only thing that touches the network; it
+  crawls https://www.hazimai.com/community-resources and every resource page
+  linked from it. The app itself never fetches at runtime.
+- `data/resources.json` is committed, so the dashboard works offline and the
+  library is reproducible. Missing file ⇒ the library degrades to empty
+  rather than erroring (`ResourceLibrary.meta["available"]` is `False`).
+- `resources.py` holds the search index. `normalize()` folds case and Arabic
+  orthography (ألف/ى/ة, diacritics, tatweel) so "ادوات" finds "أدوات".
+- `CATEGORY_AGENT` maps each category to the agent that owns that work, so a
+  resource lands with the right agent by default.
+- `task_payload()` sets `requires_approval` when a resource carries shell
+  commands or the mode is `EXECUTE` — installing something is a consequential
+  action, so it goes through the same approval gate as everything else.

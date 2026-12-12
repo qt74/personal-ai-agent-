@@ -7,7 +7,10 @@ header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
 h1 { font-size: 1.25rem; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 .6rem; color: #aab3ff; }
 main { max-width: 860px; margin: 0 auto; padding: 1rem; display: grid; gap: 1.2rem; }
-section { background: #171b31; border: 1px solid #2a3054; border-radius: 14px; padding: 1rem; }
+/* min-width:0 keeps one long word (a URL in a prompt) from stretching the
+   single grid column and pushing every section off a phone screen. */
+section { background: #171b31; border: 1px solid #2a3054; border-radius: 14px;
+          padding: 1rem; min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .7rem; }
 .card { background: #1f2442; border-radius: 12px; padding: .8rem; }
 .card b { display: block; margin-bottom: .25rem; }
@@ -23,10 +26,45 @@ input, select, textarea, button { font: inherit; border-radius: 10px; padding: .
 button { background: #4c5bff; border: 0; color: #fff; cursor: pointer; font-weight: 600; }
 button.secondary { background: #2a3054; } button.danger { background: #8a2b3a; }
 .task { border-top: 1px solid #2a3054; padding: .7rem 0; }
-.task pre { white-space: pre-wrap; background: #10142a; padding: .7rem; border-radius: 10px;
-            font-size: .85rem; overflow-x: auto; }
+.task { overflow-wrap: anywhere; }
+.task pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #10142a;
+            padding: .7rem; border-radius: 10px; font-size: .85rem; overflow-x: auto; }
 .task .actions { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
-.log { font-size: .82rem; display: grid; gap: .3rem; max-height: 260px; overflow: auto; }
+.log { font-size: .82rem; display: grid; gap: .3rem; max-height: 260px; overflow: auto;
+       overflow-wrap: anywhere; }
 .head-actions { display: flex; gap: .6rem; align-items: center; }
 .eco { display: flex; gap: .3rem; align-items: center; }
 [dir="rtl"] body { text-align: right; }
+
+/* community library */
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
+.chip { background: #1f2442; font-size: .8rem; font-weight: 500;
+        padding: .35rem .7rem; border-radius: 999px; }
+.chip.on { background: #4c5bff; }
+.res-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+            gap: .7rem; max-height: 60vh; overflow-y: auto; overflow-x: hidden; }
+.res-card { background: #1f2442; border-radius: 12px; padding: .8rem; cursor: pointer;
+            border: 1px solid transparent; display: grid; gap: .35rem; align-content: start;
+            min-width: 0; overflow-wrap: anywhere; }
+.res-card:hover { border-color: #4c5bff; }
+.res-card b { font-size: .95rem; line-height: 1.35; }
+.res-card small { font-size: .8rem; line-height: 1.4; }
+.res-top { display: flex; gap: .4rem; align-items: center; }
+.res-n { background: #10142a; border-radius: 8px; padding: .1rem .45rem;
+         font-size: .75rem; color: #9aa3c7; }
+.res-meta { font-size: .75rem; }
+#res-dialog { background: #171b31; color: #eef0ff; border: 1px solid #2a3054;
+              border-radius: 14px; max-width: 760px; width: 92vw; padding: 1rem; }
+#res-dialog::backdrop { background: rgba(5, 7, 18, .72); }
+#res-dialog h3 { margin: .5rem 0 .3rem; }
+#res-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #10142a;
+                  padding: .7rem; border-radius: 10px; font-size: .85rem;
+                  max-height: 40vh; overflow: auto; }
+/* resource body is prose (often Arabic): keep it in the UI font, not monospace */
+#res-dialog pre.res-body { font-family: inherit; font-size: .9rem; line-height: 1.7; }
+#res-dialog pre.res-cmds { font-size: .8rem; }
+#res-dialog textarea { width: 100%; margin-top: .6rem; }
+.res-links { display: grid; gap: .25rem; font-size: .8rem; word-break: break-all; }
+#res-dialog a, #res-source a { color: #9fb0ff; }
+#res-source { overflow-wrap: anywhere; }
+#resources-section { overflow: hidden; }

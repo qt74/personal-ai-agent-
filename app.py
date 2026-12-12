@@ -2,7 +2,8 @@
 """Personal AI OS — MVP v0.1
 
 Private, single-user AI company dashboard. Python standard library only.
-Agents, tasks with approval gates, editable memory, cost + audit logs.
+Agents, tasks with approval gates, editable memory, cost + audit logs,
+and the AI with Hazim community resource library wired to the agents.
 
 Run:  python3 app.py            (http://127.0.0.1:8787)
 Env:  PORT, HOST, DB_PATH, APP_TOKEN,
@@ -22,7 +23,9 @@ import urllib.error
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
+
+from resources import ResourceLibrary
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -339,8 +342,9 @@ def make_provider(eco=True):
 # --------------------------------------------------------------------------
 # HTTP layer
 # --------------------------------------------------------------------------
-def make_handler(store):
+def make_handler(store, library=None):
     app_token = os.environ.get("APP_TOKEN", "")
+    library = library if library is not None else ResourceLibrary()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # keep console quiet
@@ -372,22 +376,37 @@ def make_handler(store):
                     self.headers.get("Authorization") == f"Bearer {app_token}")
 
         def do_GET(self):
-            path = urlparse(self.path).path
+            parsed = urlparse(self.path)
+            path = parsed.path
             if path.startswith("/api/"):
                 if not self._authorized():
                     return self._send(401, {"error": "unauthorized"})
+                query = parse_qs(parsed.query)
+                one = lambda k, d="": (query.get(k) or [d])[0]
                 routes = {
-                    "/api/health": lambda: {"ok": True, "version": "0.1.0",
+                    "/api/health": lambda: {"ok": True, "version": "0.2.0",
                                             "provider": make_provider().name,
-                                            "eco": store.get_setting("eco", "1") == "1"},
+                                            "eco": store.get_setting("eco", "1") == "1",
+                                            "resources": library.meta.get("count", 0)},
                     "/api/agents": store.list_agents,
                     "/api/tasks": store.list_tasks,
                     "/api/memory": store.list_memory,
                     "/api/costs": store.cost_summary,
                     "/api/audit": store.list_audit,
+                    "/api/resources": lambda: {
+                        **library.meta,
+                        "results": library.search(one("q"), one("category")),
+                    },
+                    "/api/resources/categories": library.categories,
                 }
                 if path in routes:
                     return self._send(200, routes[path]())
+                parts = path.strip("/").split("/")
+                if len(parts) == 3 and parts[:2] == ["api", "resources"]:
+                    resource = library.get(parts[2])
+                    if resource is None:
+                        return self._send(404, {"error": "not found"})
+                    return self._send(200, resource)
                 return self._send(404, {"error": "not found"})
             # static files
             name = "index.html" if path in ("/", "") else path.lstrip("/")
@@ -419,6 +438,22 @@ def make_handler(store):
                     store.set_setting("eco", "1" if body.get("eco") else "0")
                     return self._send(200, {"eco": bool(body.get("eco"))})
                 parts = path.strip("/").split("/")
+                # Send a community resource to an agent as a real task.
+                if len(parts) == 4 and parts[:2] == ["api", "resources"] \
+                        and parts[3] == "task":
+                    payload = library.task_payload(
+                        parts[2], body.get("question", ""),
+                        agent_id=body.get("agent_id"),
+                        mode=body.get("mode", "CONSULT"),
+                        requires_approval=body.get("requires_approval"))
+                    if payload["mode"] not in MODES:
+                        raise ValueError(f"unknown mode {payload['mode']}")
+                    task = store.create_task(
+                        payload["title"], payload["agent_id"], payload["mode"],
+                        payload["prompt"], payload["requires_approval"])
+                    store.audit("resource_task_created",
+                                f"#{task['id']} from resource {parts[2]}")
+                    return self._send(201, task)
                 if len(parts) == 4 and parts[:2] == ["api", "tasks"]:
                     task_id, action = int(parts[2]), parts[3]
                     if action == "approve":
@@ -455,9 +490,11 @@ def main():
     db_path = os.environ.get("DB_PATH", str(ROOT / "personal_ai_os.db"))
     store = Store(db_path)
     store.audit("server_started", f"{host}:{port} provider={make_provider().name}")
-    server = ThreadingHTTPServer((host, port), make_handler(store))
-    print(f"Personal AI OS v0.1 — http://{host}:{port} "
-          f"(provider: {make_provider().name})")
+    library = ResourceLibrary()
+    server = ThreadingHTTPServer((host, port), make_handler(store, library))
+    print(f"Personal AI OS v0.2 — http://{host}:{port} "
+          f"(provider: {make_provider().name}, "
+          f"resources: {library.meta.get('count', 0)})")
     server.serve_forever()
 
 

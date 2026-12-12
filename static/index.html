@@ -50,6 +50,17 @@
     <div id="tasks"></div>
   </section>
 
+  <section id="resources-section">
+    <h2><span data-i18n="resources">Community library</span>
+      <span id="res-count" class="badge"></span></h2>
+    <p class="muted" id="res-source"></p>
+    <div class="row">
+      <input id="res-q" data-i18n-ph="resSearch" placeholder="Search resources">
+    </div>
+    <div id="res-cats" class="chips"></div>
+    <div id="res-list" class="res-list"></div>
+  </section>
+
   <section>
     <h2 data-i18n="memory">Memory</h2>
     <form id="memory-form" class="row">
@@ -70,6 +81,12 @@
     <div id="audit" class="log"></div>
   </section>
 </main>
+<dialog id="res-dialog">
+  <div id="res-detail"></div>
+  <div class="actions">
+    <button id="res-close" class="secondary" data-i18n="close">Close</button>
+  </div>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>

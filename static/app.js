@@ -12,7 +12,12 @@ const I18N = {
     memKey: "key", memValue: "value", save: "Save", costs: "Costs",
     audit: "Audit log", approve: "Approve", reject: "Reject", run: "Run",
     del: "Delete", none: "Nothing here yet.", total: "Total (est.)",
-    tokens: "tokens", provider: "provider" },
+    tokens: "tokens", provider: "provider",
+    resources: "Community library", resSearch: "Search 72 resources…",
+    all: "All", open: "Open page", sendTo: "Send to agent", close: "Close",
+    links: "Links", commands: "Commands", askPh: "Ask the agent about this resource (optional)",
+    sent: "Sent to the approvals queue as a task.", noRes: "No resource matches.",
+    source: "Source", updated: "updated" },
   ar: { title: "نظام الذكاء الشخصي", agents: "الوكلاء", newTask: "مهمة جديدة",
     taskTitle: "عنوان المهمة", taskPrompt: "ماذا يجب أن يفعل الوكيل؟",
     needsApproval: "تتطلب موافقتي قبل التنفيذ", create: "إنشاء المهمة",
@@ -20,7 +25,12 @@ const I18N = {
     memKey: "المفتاح", memValue: "القيمة", save: "حفظ", costs: "التكاليف",
     audit: "سجل التدقيق", approve: "موافقة", reject: "رفض", run: "تشغيل",
     del: "حذف", none: "لا شيء هنا بعد.", total: "المجموع (تقديري)",
-    tokens: "رمز", provider: "المزوّد" },
+    tokens: "رمز", provider: "المزوّد",
+    resources: "مكتبة المجتمع", resSearch: "ابحث في ٧٢ مورد…",
+    all: "الكل", open: "افتح الصفحة", sendTo: "أرسل لوكيل", close: "إغلاق",
+    links: "الروابط", commands: "الأوامر", askPh: "اسأل الوكيل عن هذا المورد (اختياري)",
+    sent: "أُرسل كمهمة إلى قائمة الموافقات.", noRes: "ما في مورد مطابق.",
+    source: "المصدر", updated: "آخر تحديث" },
 };
 let lang = localStorage.getItem("lang") || "en";
 const t = (k) => I18N[lang][k] || k;
@@ -74,6 +84,7 @@ async function refresh() {
     <b>${esc(lang === "ar" ? a.name_ar : a.name)}</b>
     <span class="status-${a.status}">● ${esc(a.status)}</span>
     <div><small>${esc(a.role)}</small></div></div>`).join("");
+  window.__agents = agents;
   const sel = $("t-agent");
   if (!sel.options.length)
     sel.innerHTML = agents.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
@@ -97,6 +108,96 @@ window.delMemory = async (id) => {
   await api(`/api/memory/${id}`, { method: "DELETE" }); refresh();
 };
 
+
+// -- community library ----------------------------------------------------
+let resCategory = "";
+let resTimer = null;
+
+function resCardHtml(r) {
+  const cat = lang === "ar" ? r.category : (r.category_en || r.category);
+  return `<div class="res-card" onclick="openResource('${esc(r.slug)}')">
+    <div class="res-top"><span class="res-n">${r.n}</span>
+      <span class="badge">${esc(cat)}</span></div>
+    <b>${esc(r.title)}</b>
+    <small class="muted">${esc(r.summary)}</small>
+    <div class="res-meta muted">
+      ${r.links.length ? `🔗 ${r.links.length}` : ""}
+      ${r.commands.length ? ` · ⌘ ${r.commands.length}` : ""}
+      ${r.agent_id ? ` · 🤖 ${esc(r.agent_id)}` : ""}</div></div>`;
+}
+
+async function loadResources() {
+  const params = new URLSearchParams();
+  if ($("res-q").value.trim()) params.set("q", $("res-q").value.trim());
+  if (resCategory) params.set("category", resCategory);
+  const data = await api(`/api/resources?${params}`);
+  $("res-count").textContent = `${data.results.length} / ${data.count || 0}`;
+  $("res-source").innerHTML = data.source
+    ? `${t("source")}: <a href="${esc(data.source)}" target="_blank" rel="noopener">
+       ${esc(data.source_name || data.source)}</a> · ${t("updated")}
+       ${esc(String(data.fetched_at || "").slice(0, 10))}` : "";
+  $("res-list").innerHTML = data.results.length
+    ? data.results.map(resCardHtml).join("") : `<p class="muted">${t("noRes")}</p>`;
+}
+
+async function loadCategories() {
+  const cats = await api("/api/resources/categories");
+  const chip = (label, value, count) =>
+    `<button class="chip${resCategory === value ? " on" : ""}"
+       onclick="pickCategory('${esc(value)}')">${esc(label)}${count ? ` <span class="muted">${count}</span>` : ""}</button>`;
+  $("res-cats").innerHTML = chip(t("all"), "", 0) +
+    cats.map((c) => chip(lang === "ar" ? c.category : c.category_en,
+                         c.category, c.count)).join("");
+}
+
+window.pickCategory = (value) => {
+  resCategory = value;
+  loadCategories(); loadResources();
+};
+
+window.openResource = async (slug) => {
+  const r = await api(`/api/resources/${slug}`);
+  const agentOpts = (window.__agents || []).map((a) =>
+    `<option value="${a.id}"${a.id === r.agent_id ? " selected" : ""}>
+       ${esc(lang === "ar" ? a.name_ar : a.name)}</option>`).join("");
+  $("res-detail").innerHTML = `
+    <div class="res-top"><span class="res-n">${r.n}</span>
+      <span class="badge">${esc(lang === "ar" ? r.category : r.category_en)}</span></div>
+    <h3>${esc(r.title)}</h3>
+    <p class="muted">${esc(r.summary)}</p>
+    <pre class="res-body">${esc(r.body.join("\n"))}</pre>
+    ${r.commands.length ? `<b>${t("commands")}</b>
+      <pre class="res-cmds">${esc(r.commands.join("\n"))}</pre>` : ""}
+    ${r.links.length ? `<b>${t("links")}</b><div class="res-links">${r.links.map((u) =>
+      `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join("")}</div>` : ""}
+    <p><a href="${esc(r.url)}" target="_blank" rel="noopener">${t("open")} ↗</a></p>
+    <textarea id="res-ask" rows="2" placeholder="${t("askPh")}"></textarea>
+    <div class="row">
+      <select id="res-agent">${agentOpts}</select>
+      <select id="res-mode"><option>CONSULT</option><option>REVIEW</option>
+        <option>IMPROVE</option><option>EXECUTE</option></select>
+      <button onclick="sendResource('${esc(r.slug)}')">${t("sendTo")}</button>
+    </div>`;
+  $("res-dialog").showModal();
+};
+
+window.sendResource = async (slug) => {
+  try {
+    await post(`/api/resources/${slug}/task`, {
+      question: $("res-ask").value, agent_id: $("res-agent").value,
+      mode: $("res-mode").value });
+    $("res-dialog").close();
+    alert(t("sent"));
+    refresh();
+  } catch (e) { alert(e.message); }
+};
+
+$("res-q").addEventListener("input", () => {
+  clearTimeout(resTimer);
+  resTimer = setTimeout(loadResources, 220);
+});
+$("res-close").addEventListener("click", () => $("res-dialog").close());
+
 $("task-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   await post("/api/tasks", { title: $("t-title").value, agent_id: $("t-agent").value,
@@ -114,8 +215,11 @@ $("eco").addEventListener("change", async (e) => {
 });
 $("lang").addEventListener("click", () => {
   lang = lang === "ar" ? "en" : "ar";
-  localStorage.setItem("lang", lang); applyLang(); refresh();
+  localStorage.setItem("lang", lang); applyLang();
+  refresh(); loadCategories(); loadResources();
 });
 
 applyLang();
-refresh().catch((e) => alert(e.message));
+refresh()
+  .then(() => Promise.all([loadCategories(), loadResources()]))
+  .catch((e) => alert(e.message));

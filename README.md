@@ -49,6 +49,20 @@ Tailscale) and `PRICE_PER_1K_TOKENS_USD` for cost estimates.
 python3 -m unittest discover -s tests -v
 ```
 
+## Legal Sync AI (`legal_sync/`)
+
+A separate, self-contained integration layer that moves court updates into a law firm's
+case management system without manual re-typing, with a lawyer approving anything that
+carries legal consequence. Standard library only, 94 tests, synthetic data.
+
+```bash
+python3 -m legal_sync.seed legal_sync.db   # synthetic cases
+python3 -m legal_sync.server               # http://127.0.0.1:8808
+```
+
+See [`legal_sync/README.md`](legal_sync/README.md) and
+[`legal_sync/docs/`](legal_sync/docs/) — start with the feasibility report.
+
 ## Roadmap
 
 See `docs/ROADMAP.md`. Architecture notes: `docs/ARCHITECTURE.md`.

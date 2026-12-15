@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal Sync AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="dot" id="statusDot"></span>
+    <h1 data-i18n="appName">نظام المزامنة القضائية</h1>
+    <span class="badge" id="modeBadge">—</span>
+  </div>
+  <div class="controls">
+    <button id="syncBtn" class="primary" data-i18n="syncAll">مزامنة الكل</button>
+    <button id="langBtn" class="ghost">EN</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-view="overview" data-i18n="tabOverview">نظرة عامة</button>
+  <button class="tab" data-view="cases" data-i18n="tabCases">القضايا</button>
+  <button class="tab" data-view="review" data-i18n="tabReview">مركز المراجعة <span class="pill" id="reviewCount">0</span></button>
+  <button class="tab" data-view="agents" data-i18n="tabAgents">الوكلاء</button>
+  <button class="tab" data-view="sync" data-i18n="tabSync">سجل المزامنة</button>
+  <button class="tab" data-view="security" data-i18n="tabSecurity">الأمن</button>
+  <button class="tab" data-view="audit" data-i18n="tabAudit">سجل التدقيق</button>
+</nav>
+
+<main>
+  <p class="notice" id="sourceNotice"></p>
+
+  <section class="view" id="view-overview">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="card"><h2 data-i18n="upcomingHearings">الجلسات القادمة</h2><div id="hearings"></div></div>
+      <div class="card"><h2 data-i18n="measuredAccuracy">دقة الاستخراج المقاسة</h2><div id="accuracy"></div></div>
+    </div>
+    <div class="card"><h2 data-i18n="docsByType">المستندات حسب النوع</h2><div id="docTypes"></div></div>
+  </section>
+
+  <section class="view hidden" id="view-cases">
+    <div class="card"><h2 data-i18n="tabCases">القضايا</h2><div id="casesList"></div></div>
+    <div class="card hidden" id="caseDetailCard"><h2 id="caseDetailTitle"></h2><div id="caseDetail"></div></div>
+  </section>
+
+  <section class="view hidden" id="view-review">
+    <div class="card">
+      <h2 data-i18n="pendingApprovals">تحديثات بانتظار المراجعة</h2>
+      <p class="hint" data-i18n="reviewHint">تُعرض القيمة الحالية والقيمة الجديدة ومصدرها (الصفحة والموضع) قبل الاعتماد.</p>
+      <div id="reviewList"></div>
+    </div>
+  </section>
+
+  <section class="view hidden" id="view-agents">
+    <div class="card"><h2 data-i18n="tabAgents">الوكلاء</h2><div id="agentList"></div></div>
+    <div class="card"><h2 data-i18n="boundaries">حدود الاستقلالية</h2><div id="boundaries"></div></div>
+  </section>
+
+  <section class="view hidden" id="view-sync">
+    <div class="card"><h2 data-i18n="syncRuns">عمليات المزامنة</h2><div id="runs"></div></div>
+  </section>
+
+  <section class="view hidden" id="view-security">
+    <div class="card"><h2 data-i18n="securityEvents">أحداث أمنية</h2><div id="securityList"></div></div>
+  </section>
+
+  <section class="view hidden" id="view-audit">
+    <div class="card"><h2 data-i18n="tabAudit">سجل التدقيق</h2><div id="auditList"></div></div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

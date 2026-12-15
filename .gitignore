@@ -2,3 +2,5 @@
 *.db
 __pycache__/
 *.pyc
+legal_sync.db
+legal_sync/originals/

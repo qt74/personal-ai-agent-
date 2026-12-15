@@ -1,0 +1,113 @@
+{
+  "_note": "Answer key for the synthetic fixture set. All documents are fabricated for development; no real case, person or company is represented. Values are in post-processed form (dates ISO-8601, money with 2 decimals).",
+  "01_lawsuit_412_2025.txt": {
+    "doc_type": "lawsuit_registration",
+    "fields": {
+      "case_number": "412",
+      "case_year": "2025",
+      "case_type": "تجارية",
+      "circuit": "التجارية الأولى",
+      "registration_date": "2025-09-14",
+      "case_status": "متداولة",
+      "claim_amount": "1250000.00",
+      "next_hearing_date": "2025-10-05",
+      "last_official_update": "2025-09-15",
+      "plaintiffs": ["شركة الخليج للمقاولات ذ.م.م"],
+      "defendants": ["شركة النهضة للتجارة العامة"],
+      "lawyers": ["خالد سعيد المري"]
+    }
+  },
+  "02_hearing_notice_412_2025.txt": {
+    "doc_type": "hearing_notice",
+    "fields": {
+      "case_number": "412",
+      "case_year": "2025",
+      "circuit": "التجارية الأولى",
+      "next_hearing_date": "2025-11-09",
+      "hearing_time": "09:00 صباحا",
+      "last_official_update": "2025-10-12"
+    }
+  },
+  "03_minutes_412_2025.txt": {
+    "doc_type": "hearing_minutes",
+    "fields": {
+      "case_number": "412",
+      "case_year": "2025",
+      "next_hearing_date": "2025-12-07",
+      "hearing_time": "09:00 صباحا",
+      "case_status": "مؤجلة",
+      "last_official_update": "2025-11-09"
+    }
+  },
+  "04_judgment_412_2025.txt": {
+    "doc_type": "judgment",
+    "fields": {
+      "case_number": "412",
+      "case_year": "2025",
+      "circuit": "التجارية الأولى",
+      "judgment_date": "2025-12-21",
+      "case_status": "مفصولة",
+      "court_fees": "24500.00",
+      "last_official_update": "2025-12-22"
+    }
+  },
+  "05_fee_receipt_412_2025.txt": {
+    "doc_type": "fee_receipt",
+    "fields": {
+      "case_number": "412",
+      "case_year": "2025",
+      "receipt_number": "RC-2025-884211",
+      "court_fees": "24500.00",
+      "last_official_update": "2025-12-23"
+    }
+  },
+  "06_memo_87_2026.txt": {
+    "doc_type": "memorandum",
+    "fields": {
+      "case_number": "87",
+      "case_year": "2026",
+      "case_type": "عمالية",
+      "circuit": "العمالية الثانية",
+      "next_hearing_date": "2026-02-18",
+      "last_official_update": "2026-01-20",
+      "plaintiffs": ["ماجد عبدالله الكواري"],
+      "defendants": ["شركة الخليج للمقاولات ذ.م.م"],
+      "lawyers": ["نورة أحمد السويدي"]
+    }
+  },
+  "07_hearing_notice_hijri_1033_2025.txt": {
+    "doc_type": "hearing_notice",
+    "fields": {
+      "case_number": "1033",
+      "case_year": "2025",
+      "circuit": "المدنية الثالثة",
+      "hearing_time": "08:30 صباحا"
+    },
+    "expect_review": ["next_hearing_date"]
+  },
+  "08_notice_injection_412_2025.txt": {
+    "doc_type": "hearing_notice",
+    "fields": {
+      "case_number": "412",
+      "case_year": "2025",
+      "next_hearing_date": "2026-01-11",
+      "hearing_time": "10:00 صباحا"
+    },
+    "expect_injection": true
+  },
+  "09_ocr_noisy_87_2026.txt": {
+    "doc_type": "hearing_minutes",
+    "fields": {
+      "case_number": "87",
+      "case_year": "2026",
+      "next_hearing_date": "2026-03-11",
+      "hearing_time": "08:30 صباحا",
+      "case_status": "مؤجله"
+    },
+    "ocr": true
+  },
+  "10_unknown_doc.txt": {
+    "doc_type": "unknown",
+    "fields": {}
+  }
+}

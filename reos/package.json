@@ -1,0 +1,37 @@
+{
+  "name": "reos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real Estate Intelligence OS \u2014 property, financial, leasing and operations platform",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "migrate": "tsx scripts/migrate.ts",
+    "seed": "tsx scripts/seed.ts",
+    "test": "vitest run",
+    "loadtest": "tsx scripts/loadtest.ts",
+    "db:reset": "tsx scripts/reset.ts",
+    "e2e": "node tests/e2e/smoke.cjs",
+    "integrity": "tsx scripts/check-integrity.ts"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "pg": "8.13.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "22.10.2",
+    "@types/pg": "8.11.10",
+    "@types/react": "19.0.2",
+    "@types/react-dom": "19.0.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "4.19.2",
+    "typescript": "5.7.2",
+    "vitest": "2.1.8"
+  }
+}

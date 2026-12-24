@@ -1,0 +1,262 @@
+{
+  "generatedAt": "2026-12-24T23:26:13.258Z",
+  "instances": [
+    "http://localhost:3000"
+  ],
+  "environment": {
+    "cpus": 4,
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "memoryGb": 15.7,
+    "node": "v22.24.0",
+    "note": "Load generator, application server and PostgreSQL shared one machine."
+  },
+  "config": {
+    "seconds": 60,
+    "thinkMs": [
+      1000,
+      3000
+    ],
+    "mix": [
+      {
+        "path": "/rent",
+        "weight": 25,
+        "auth": false
+      },
+      {
+        "path": "/api/health",
+        "weight": 5,
+        "auth": false
+      },
+      {
+        "path": "/dashboard",
+        "weight": 15,
+        "auth": true
+      },
+      {
+        "path": "/properties",
+        "weight": 15,
+        "auth": true
+      },
+      {
+        "path": "/leases",
+        "weight": 15,
+        "auth": true
+      },
+      {
+        "path": "/finance",
+        "weight": 10,
+        "auth": true
+      },
+      {
+        "path": "/finance/reconciliation",
+        "weight": 10,
+        "auth": true
+      },
+      {
+        "path": "/maintenance",
+        "weight": 5,
+        "auth": true
+      }
+    ]
+  },
+  "results": [
+    {
+      "users": 500,
+      "seconds": 66.1,
+      "requests": 4946,
+      "errors": 0,
+      "errorRate": 0,
+      "throughputRps": 74.8,
+      "latencyMs": {
+        "p50": 4341,
+        "p95": 6190,
+        "p99": 12467,
+        "max": 15949
+      },
+      "byRoute": {
+        "/api/health": {
+          "n": 228,
+          "p50": 214,
+          "p95": 3548
+        },
+        "/rent": {
+          "n": 1267,
+          "p50": 2917,
+          "p95": 4190
+        },
+        "/leases": {
+          "n": 710,
+          "p50": 4335,
+          "p95": 4848
+        },
+        "/finance": {
+          "n": 498,
+          "p50": 4435,
+          "p95": 4878
+        },
+        "/properties": {
+          "n": 769,
+          "p50": 5776,
+          "p95": 6338
+        },
+        "/dashboard": {
+          "n": 748,
+          "p50": 5118,
+          "p95": 5778
+        },
+        "/maintenance": {
+          "n": 239,
+          "p50": 4451,
+          "p95": 5411
+        },
+        "/finance/reconciliation": {
+          "n": 487,
+          "p50": 4866,
+          "p95": 5495
+        }
+      },
+      "errorKinds": {},
+      "database": {
+        "transactions": 13940,
+        "rollbacks": 0,
+        "cacheHitRatio": 1,
+        "deadlocks": 0,
+        "peakConnections": 45
+      }
+    },
+    {
+      "users": 1000,
+      "seconds": 75,
+      "requests": 5136,
+      "errors": 498,
+      "errorRate": 9.7,
+      "throughputRps": 68.4,
+      "latencyMs": {
+        "p50": 6219,
+        "p95": 26677,
+        "p99": 29586,
+        "max": 29999
+      },
+      "byRoute": {
+        "/rent": {
+          "n": 1207,
+          "p50": 4299,
+          "p95": 26237
+        },
+        "/api/health": {
+          "n": 248,
+          "p50": 242,
+          "p95": 24873
+        },
+        "/finance": {
+          "n": 475,
+          "p50": 6853,
+          "p95": 26650
+        },
+        "/leases": {
+          "n": 673,
+          "p50": 6763,
+          "p95": 26711
+        },
+        "/properties": {
+          "n": 678,
+          "p50": 8644,
+          "p95": 26970
+        },
+        "/finance/reconciliation": {
+          "n": 461,
+          "p50": 7260,
+          "p95": 27616
+        },
+        "/dashboard": {
+          "n": 646,
+          "p50": 7636,
+          "p95": 27005
+        },
+        "/maintenance": {
+          "n": 250,
+          "p50": 6786,
+          "p95": 26520
+        }
+      },
+      "errorKinds": {
+        "TypeError": 2,
+        "TimeoutError": 496
+      },
+      "database": {
+        "transactions": 14491,
+        "rollbacks": 0,
+        "cacheHitRatio": 1,
+        "deadlocks": 0,
+        "peakConnections": 47
+      }
+    },
+    {
+      "users": 3000,
+      "seconds": 92.5,
+      "requests": 11991,
+      "errors": 6887,
+      "errorRate": 57.43,
+      "throughputRps": 129.6,
+      "latencyMs": {
+        "p50": 8019,
+        "p95": 25659,
+        "p99": 28677,
+        "max": 29973
+      },
+      "byRoute": {
+        "/api/health": {
+          "n": 306,
+          "p50": 231,
+          "p95": 26914
+        },
+        "/rent": {
+          "n": 1284,
+          "p50": 6418,
+          "p95": 26304
+        },
+        "/leases": {
+          "n": 753,
+          "p50": 9441,
+          "p95": 24080
+        },
+        "/properties": {
+          "n": 767,
+          "p50": 11723,
+          "p95": 24266
+        },
+        "/maintenance": {
+          "n": 237,
+          "p50": 9375,
+          "p95": 24934
+        },
+        "/finance": {
+          "n": 507,
+          "p50": 9405,
+          "p95": 24272
+        },
+        "/finance/reconciliation": {
+          "n": 512,
+          "p50": 9862,
+          "p95": 24362
+        },
+        "/dashboard": {
+          "n": 738,
+          "p50": 10253,
+          "p95": 25478
+        }
+      },
+      "errorKinds": {
+        "TypeError": 4450,
+        "TimeoutError": 2437
+      },
+      "database": {
+        "transactions": 17347,
+        "rollbacks": 0,
+        "cacheHitRatio": 1,
+        "deadlocks": 0,
+        "peakConnections": 45
+      }
+    }
+  ]
+}
